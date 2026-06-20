@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CustodyChain — Blockchain Evidence Chain of Custody</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#03060f;--bg2:#080f1e;--bg3:#0e1829;--bg4:#162035;--bg5:#1e2d47;
+  --eth:#627EEA;--eth2:#8FA7F0;--eth3:#b8ccff;
+  --grn:#00ff88;--grn2:#00cc6a;
+  --amb:#ffb700;--amb2:#ffd760;
+  --red:#ff3d5a;--pur:#a855f7;--cyn:#06d6f5;
+  --txt:#dde8ff;--txt2:#7a96c4;--txt3:#3a5478;
+  --brd:rgba(98,126,234,0.18);--brd2:rgba(255,255,255,0.06);
+  --glow:0 0 40px rgba(98,126,234,0.2);
+  --font:'Manrope',sans-serif;--mono:'IBM Plex Mono',monospace;
+  --r:14px;--r2:9px;--r3:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--txt);font-family:var(--font);overflow-x:hidden;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 15% 5%,rgba(98,126,234,0.07),transparent),radial-gradient(ellipse 60% 50% at 85% 90%,rgba(6,214,245,0.05),transparent);pointer-events:none;z-index:0;}
+[z]{position:relative;z-index:1;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px;}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:300;height:62px;background:rgba(3,6,15,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--brd);display:flex;align-items:center;padding:0 1.4rem;gap:1rem;justify-content:space-between;}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none;}
+/* LOGO SVG */
+.b-logo{width:36px;height:36px;flex-shrink:0;}
+.b-txt{font-weight:800;font-size:19px;letter-spacing:-0.5px;color:var(--txt);}
+.b-txt em{font-style:normal;color:var(--eth2);}
+.ntabs{display:flex;gap:2px;}
+.nt{background:none;border:none;color:var(--txt2);font-family:var(--font);font-size:12px;font-weight:600;padding:5px 10px;border-radius:var(--r3);cursor:pointer;transition:all .2s;letter-spacing:0.2px;white-space:nowrap;}
+.nt:hover{color:var(--txt);background:var(--bg3);}
+.nt.on{color:var(--eth2);background:rgba(98,126,234,0.1);}
+.nright{display:flex;align-items:center;gap:7px;}
+.mm-btn{display:flex;align-items:center;gap:7px;background:var(--bg3);border:1px solid var(--brd);padding:6px 12px;border-radius:var(--r2);cursor:pointer;font-family:var(--font);font-size:12px;font-weight:600;color:var(--txt);transition:all .2s;}
+.mm-btn:hover,.mm-btn.on{border-color:var(--eth);color:var(--eth2);}
+.mm-btn.on{background:rgba(98,126,234,0.08);}
+.wdot{width:7px;height:7px;border-radius:50%;background:var(--red);transition:background .3s;flex-shrink:0;}
+.wdot.on{background:var(--grn);box-shadow:0 0 7px var(--grn);}
+.cpill{background:var(--bg3);border:1px solid var(--brd2);padding:6px 12px;border-radius:var(--r2);cursor:pointer;font-family:var(--font);font-size:12px;color:var(--txt2);transition:all .2s;display:flex;align-items:center;gap:6px;}
+.cpill:hover{border-color:var(--eth);color:var(--txt);}
+.cbadge{background:var(--eth);color:#fff;font-size:10px;font-weight:700;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+
+/* PAGES */
+.pg{display:none;min-height:calc(100vh - 62px);}
+.pg.on{display:block;animation:fin .3s ease;}
+@keyframes fin{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.w{max-width:1200px;margin:0 auto;padding:0 1.4rem;}
+
+/* HOME */
+.hero{padding:4.5rem 1.4rem 2.5rem;text-align:center;position:relative;}
+.hpill{display:inline-flex;align-items:center;gap:6px;background:rgba(98,126,234,0.1);border:1px solid rgba(98,126,234,0.3);padding:4px 13px;border-radius:20px;font-size:11px;font-weight:700;color:var(--eth2);margin-bottom:1.4rem;letter-spacing:.8px;text-transform:uppercase;}
+.blink{width:6px;height:6px;background:var(--grn);border-radius:50%;animation:bl 1.5s infinite;}
+@keyframes bl{0%,100%{opacity:1;}50%{opacity:.2;}}
+.hero h1{font-size:clamp(2.2rem,5vw,3.8rem);font-weight:800;line-height:1.08;letter-spacing:-1.5px;margin-bottom:1.1rem;}
+.hero h1 .e{color:var(--eth2);}.hero h1 .c{color:var(--cyn);}
+.hero-p{font-size:16px;color:var(--txt2);max-width:520px;margin:0 auto 2.2rem;line-height:1.7;font-weight:300;}
+.hbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.hb{padding:11px 24px;border-radius:var(--r);font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .25s;letter-spacing:.2px;}
+.hb.p{background:var(--eth);color:#fff;}
+.hb.p:hover{background:var(--eth2);transform:translateY(-2px);box-shadow:0 8px 28px rgba(98,126,234,0.4);}
+.hb.s{background:transparent;color:var(--txt);border:1px solid var(--brd2);}
+.hb.s:hover{border-color:var(--eth);color:var(--eth2);}
+.hb.m{background:rgba(240,100,30,0.12);color:#f0641e;border:1px solid rgba(240,100,30,0.3);}
+.hb.m:hover{background:rgba(240,100,30,0.2);}
+.hb.adm{background:rgba(168,85,247,0.12);color:var(--pur);border:1px solid rgba(168,85,247,0.3);}
+.hb.adm:hover{background:rgba(168,85,247,0.22);}
+
+/* net bar */
+.nbar{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--brd2);border:1px solid var(--brd2);border-radius:var(--r);max-width:900px;margin:2.5rem auto;overflow:hidden;}
+.nbi{background:var(--bg2);padding:1rem;text-align:center;}
+.nbv{font-family:var(--mono);font-size:1.3rem;font-weight:600;color:var(--eth2);}
+.nbl{font-size:10px;color:var(--txt3);margin-top:3px;text-transform:uppercase;letter-spacing:.4px;}
+
+/* cards */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.1rem;}
+.cc{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.4rem;transition:all .3s;position:relative;overflow:hidden;}
+.cc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--eth),transparent);opacity:0;transition:opacity .3s;}
+.cc:hover{border-color:var(--brd);transform:translateY(-3px);box-shadow:var(--glow);}
+.cc:hover::before{opacity:1;}
+.ci{width:40px;height:40px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:.9rem;}
+.cc h3{font-size:14px;font-weight:700;margin-bottom:5px;}
+.cc p{font-size:12px;color:var(--txt2);line-height:1.65;}
+.tg{display:inline-block;font-size:9px;padding:2px 7px;border-radius:3px;font-weight:700;margin-top:6px;letter-spacing:.3px;}
+.te{background:rgba(98,126,234,0.14);color:var(--eth2);}
+.tg2{background:rgba(0,255,136,0.1);color:var(--grn);}
+.ta{background:rgba(255,183,0,0.12);color:var(--amb);}
+.tp{background:rgba(168,85,247,0.12);color:var(--pur);}
+.tr{background:rgba(255,61,90,0.1);color:#ff8fa3;}
+.tc{background:rgba(6,214,245,0.1);color:var(--cyn);}
+
+/* STAKEHOLDERS */
+.sh-wrap{padding:2rem 1.4rem;}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.2rem;margin-bottom:2.5rem;}
+.sh-card{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.3rem;position:relative;overflow:hidden;}
+.sh-role{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:.6rem;}
+.sh-card h3{font-size:16px;font-weight:700;margin-bottom:.5rem;}
+.sh-card p{font-size:12px;color:var(--txt2);line-height:1.6;margin-bottom:.8rem;}
+.sh-addr{font-family:var(--mono);font-size:10px;color:var(--eth2);background:var(--bg3);padding:5px 8px;border-radius:var(--r3);word-break:break-all;margin-bottom:.7rem;}
+.sh-perms{display:flex;flex-wrap:wrap;gap:5px;}
+.sh-perm{font-size:10px;padding:2px 7px;border-radius:3px;font-weight:600;}
+.perm-c{background:rgba(0,255,136,0.1);color:var(--grn);}
+.perm-r{background:rgba(98,126,234,0.1);color:var(--eth2);}
+.perm-u{background:rgba(255,183,0,0.1);color:var(--amb);}
+.perm-d{background:rgba(255,61,90,0.1);color:var(--red);}
+
+/* flow */
+.flow-box{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.5rem;margin-bottom:2rem;}
+.flow-box h3{font-size:15px;font-weight:700;color:var(--eth2);margin-bottom:1.3rem;display:flex;align-items:center;gap:8px;}
+.flow-steps{display:flex;flex-direction:column;gap:0;}
+.fs{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--brd2);}
+.fs:last-child{border-bottom:none;}
+.fs-left{display:flex;flex-direction:column;align-items:center;gap:0;flex-shrink:0;}
+.fs-num{width:28px;height:28px;border-radius:50%;background:var(--eth);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.fs-line{width:2px;background:var(--brd);flex:1;min-height:20px;}
+.fs-body{flex:1;padding-bottom:4px;}
+.fs-title{font-size:13px;font-weight:700;margin-bottom:3px;}
+.fs-sub{font-size:11px;color:var(--txt2);line-height:1.6;}
+.fs-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.fm{font-size:10px;padding:2px 7px;border-radius:3px;font-weight:600;}
+.fm-b{background:rgba(98,126,234,0.12);color:var(--eth2);}
+.fm-g{background:rgba(0,255,136,0.08);color:var(--grn);}
+.fm-a{background:rgba(255,183,0,0.1);color:var(--amb);}
+.fm-p{background:rgba(168,85,247,0.1);color:var(--pur);}
+.fm-c{background:rgba(6,214,245,0.1);color:var(--cyn);}
+
+/* SHOP */
+.shop-w{padding:1.8rem 1.4rem;}
+.tb{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.4rem;flex-wrap:wrap;gap:9px;}
+.sb{display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r2);padding:7px 12px;width:260px;}
+.sb input{background:none;border:none;outline:none;color:var(--txt);font-family:var(--font);font-size:13px;width:100%;}
+.sb input::placeholder{color:var(--txt3);}
+.ftabs{display:flex;gap:5px;flex-wrap:wrap;}
+.ft{background:var(--bg2);border:1px solid var(--brd2);color:var(--txt2);padding:5px 12px;border-radius:20px;cursor:pointer;font-size:11px;font-family:var(--font);font-weight:600;transition:all .2s;}
+.ft.on,.ft:hover{background:var(--eth);color:#fff;border-color:var(--eth);}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:1.1rem;}
+.pc{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:all .3s;}
+.pc:hover{transform:translateY(-4px);border-color:var(--brd);box-shadow:var(--glow);}
+.pimg{height:160px;display:flex;align-items:center;justify-content:center;font-size:56px;background:var(--bg3);position:relative;}
+.cb2{position:absolute;top:8px;right:8px;background:rgba(0,255,136,0.12);border:1px solid rgba(0,255,136,0.35);color:var(--grn);font-size:9px;padding:2px 6px;border-radius:3px;font-weight:700;font-family:var(--mono);}
+.pi{padding:.9rem;}
+.pn{font-weight:700;font-size:13px;margin-bottom:2px;}
+.pb{font-size:11px;color:var(--txt3);}
+.pbot{display:flex;align-items:center;justify-content:space-between;margin-top:7px;}
+.pp{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--eth2);display:none;}
+.ab{background:var(--eth);color:#fff;border:none;padding:10px 20px;border-radius:var(--r3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;}
+.ab:hover{background:var(--eth2);}
+.prat{font-size:10px;color:var(--amb);}
+
+/* product detail */
+.pd-w{padding:2rem 1.4rem;}
+.bk{display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid var(--brd2);color:var(--txt2);padding:6px 12px;border-radius:var(--r2);cursor:pointer;font-family:var(--font);font-size:12px;margin-bottom:1.6rem;transition:all .2s;}
+.bk:hover{color:var(--txt);border-color:var(--brd);}
+.pd-g{display:grid;grid-template-columns:1fr 1.15fr;gap:2.2rem;align-items:start;}
+.pd-img{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);height:340px;display:flex;align-items:center;justify-content:center;font-size:100px;}
+.pd-info h1{font-size:1.8rem;font-weight:800;margin-bottom:4px;letter-spacing:-.5px;}
+.pd-price{font-family:var(--mono);font-size:2rem;font-weight:700;color:var(--eth2);margin:9px 0;}
+.pd-desc{font-size:13px;color:var(--txt2);line-height:1.7;margin-bottom:1.2rem;}
+.sc-b{background:rgba(98,126,234,0.06);border:1px solid rgba(98,126,234,0.22);border-radius:var(--r);padding:1rem;margin-bottom:1.2rem;}
+.sc-b h4{font-size:11px;color:var(--eth2);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;}
+.scr{display:flex;justify-content:space-between;font-size:11px;margin:4px 0;}
+.sck{color:var(--txt3);}
+.scv{font-family:var(--mono);color:var(--txt2);font-size:10px;}
+.da{display:flex;gap:9px;}
+.qc{display:flex;align-items:center;background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r2);overflow:hidden;}
+.qb{background:none;border:none;color:var(--txt);width:32px;height:36px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .2s;}
+.qb:hover{background:var(--bg3);}
+.qn{width:32px;text-align:center;font-size:13px;font-weight:700;}
+.acb{flex:1;background:var(--eth);color:#fff;border:none;padding:9px;border-radius:var(--r2);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
+.acb:hover{background:var(--eth2);}
+
+/* CART */
+.cart-w{padding:2rem 1.4rem;max-width:960px;margin:0 auto;}
+.cart-w h2{font-size:1.6rem;font-weight:800;margin-bottom:1.6rem;letter-spacing:-.5px;}
+.cg2{display:grid;grid-template-columns:1fr 310px;gap:1.6rem;align-items:start;}
+.citm{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:.9rem;display:flex;gap:10px;align-items:center;}
+.ci-img{width:60px;height:60px;background:var(--bg3);border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;}
+.ci-i{flex:1;}
+.cin{font-weight:700;font-size:13px;}
+.cib{font-size:10px;color:var(--txt3);}
+.ci-p{font-family:var(--mono);font-weight:700;color:var(--eth2);font-size:14px;}
+.cctl{display:flex;align-items:center;gap:7px;margin-top:5px;}
+.rmb{background:none;border:none;color:var(--red);font-size:11px;cursor:pointer;font-family:var(--font);}
+.csm{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.2rem;position:sticky;top:72px;}
+.csm h3{font-size:14px;font-weight:700;margin-bottom:1rem;}
+.sr{display:flex;justify-content:space-between;font-size:12px;margin:6px 0;color:var(--txt2);}
+.sr.tt{color:var(--txt);font-weight:700;font-size:14px;border-top:1px solid var(--brd2);padding-top:8px;margin-top:8px;}
+.sn{background:rgba(0,255,136,0.06);border:1px solid rgba(0,255,136,0.2);border-radius:var(--r3);padding:8px 10px;margin:9px 0;font-size:11px;color:#6ee7b7;}
+.cob{width:100%;background:var(--eth);color:#fff;border:none;padding:12px;border-radius:var(--r);font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;margin-top:9px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.cob:hover{background:var(--eth2);}
+.empty{text-align:center;padding:3.5rem 2rem;color:var(--txt2);}
+.ei{font-size:52px;margin-bottom:1rem;}
+.empty p{font-size:15px;margin-bottom:1.2rem;}
+
+/* CHECKOUT */
+.co-w{padding:2rem 1.4rem;max-width:800px;margin:0 auto;}
+.co-w h2{font-size:1.6rem;font-weight:800;margin-bottom:3px;letter-spacing:-.5px;}
+.co-sub{color:var(--txt2);font-size:12px;margin-bottom:1.5rem;}
+.co-g{display:grid;grid-template-columns:1fr 280px;gap:1.5rem;align-items:start;}
+.co-f{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.3rem;}
+.fst{font-size:11px;font-weight:700;color:var(--eth2);margin-bottom:9px;text-transform:uppercase;letter-spacing:.5px;}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:9px;}
+.fg label{font-size:10px;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.fg input,.fg select{background:var(--bg3);border:1px solid var(--brd2);border-radius:var(--r3);padding:8px 10px;color:var(--txt);font-family:var(--font);font-size:12px;outline:none;transition:border-color .2s;}
+.fg input:focus,.fg select:focus{border-color:var(--eth);}
+.fg select option{background:var(--bg3);}
+.fdv{border:none;border-top:1px solid var(--brd2);margin:1.1rem 0;}
+.mm-pay{background:rgba(240,100,30,0.08);border:1px solid rgba(240,100,30,0.28);border-radius:var(--r);padding:.9rem;margin-bottom:.9rem;}
+.mm-pay h4{font-size:12px;color:#f0641e;font-weight:700;margin-bottom:7px;display:flex;align-items:center;gap:6px;}
+.wa{font-family:var(--mono);font-size:10px;color:var(--txt2);background:var(--bg3);padding:6px 9px;border-radius:var(--r3);word-break:break-all;}
+.mnc{font-size:11px;color:var(--amb);text-align:center;padding:6px;}
+.cb3{width:100%;background:var(--eth);color:#fff;border:none;padding:10px;border-radius:var(--r3);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
+.cb3:hover{background:var(--eth2);}
+.pob{width:100%;background:var(--eth);color:#fff;border:none;padding:13px;border-radius:var(--r);font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;margin-top:.9rem;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.pob:hover{background:var(--eth2);}
+.co-sm{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.2rem;position:sticky;top:72px;}
+.co-sm h3{font-size:13px;font-weight:700;margin-bottom:.9rem;}
+.coi{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;}
+.coi-i{font-size:20px;}
+.coi-n{flex:1;}
+.coi-p{color:var(--eth2);font-weight:700;font-family:var(--mono);font-size:11px;}
+.heb{background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.25);border-radius:var(--r3);padding:8px 10px;margin-top:9px;font-size:11px;color:#d8b4fe;}
+.heb strong{color:#c084fc;display:block;margin-bottom:2px;font-size:12px;}
+
+/* SUCCESS */
+.succ-w{padding:3.5rem 1.4rem;text-align:center;}
+.s-ico{width:84px;height:84px;background:rgba(0,255,136,0.1);border:2px solid rgba(0,255,136,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 1.3rem;animation:pop .5s ease;}
+@keyframes pop{0%{transform:scale(.4);opacity:0;}100%{transform:scale(1);opacity:1;}}
+.succ-w h2{font-size:1.9rem;font-weight:800;margin-bottom:4px;}
+.succ-w p{color:var(--txt2);font-size:14px;margin-bottom:1.4rem;}
+.txh{display:inline-block;background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r3);padding:6px 14px;font-family:var(--mono);color:var(--eth2);font-size:12px;margin-bottom:1.5rem;cursor:pointer;}
+.s-cards{display:flex;justify-content:center;gap:9px;margin-bottom:2.2rem;flex-wrap:wrap;}
+.sci{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1rem 1.3rem;text-align:left;min-width:175px;}
+.scil{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.sciv{font-size:12px;font-weight:700;}
+.sciv.m{font-family:var(--mono);font-size:10px;color:var(--eth2);}
+.s-acts{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;}
+
+/* TRACKING */
+.tr-w{padding:2rem 1.4rem;max-width:900px;margin:0 auto;}
+.tr-w h2{font-size:1.6rem;font-weight:800;margin-bottom:4px;letter-spacing:-.5px;}
+.tir{display:flex;gap:9px;margin-bottom:1.2rem;}
+.ti{flex:1;background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:11px 14px;color:var(--txt);font-family:var(--font);font-size:13px;outline:none;transition:border-color .2s;}
+.ti:focus{border-color:var(--eth);}
+.tb2{background:var(--eth);color:#fff;border:none;padding:11px 20px;border-radius:var(--r);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
+.tb2:hover{background:var(--eth2);}
+
+/* Blockchain status badge */
+.bc-status-bar{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:.9rem 1.2rem;margin-bottom:1.2rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.bc-status-label{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.bc-status-val{font-family:var(--mono);font-size:12px;color:var(--eth2);background:rgba(98,126,234,0.08);border:1px solid rgba(98,126,234,0.2);padding:3px 9px;border-radius:4px;font-weight:700;}
+.bc-status-enum{font-size:10px;color:var(--txt3);}
+.bc-status-refreshing{font-size:10px;color:var(--cyn);animation:bl 1s infinite;}
+
+/* QR panel */
+.qr-panel{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.2rem;margin-bottom:1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;}
+.qr-box{width:90px;height:90px;background:var(--bg3);border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:44px;flex-shrink:0;border:1px solid var(--brd);}
+.qr-info h4{font-size:13px;font-weight:700;margin-bottom:4px;color:var(--eth2);}
+.qr-info p{font-size:11px;color:var(--txt2);line-height:1.6;}
+.qr-scan-btn{background:var(--grn);color:#000;border:none;padding:7px 16px;border-radius:var(--r3);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);margin-top:7px;transition:all .2s;}
+.qr-scan-btn:hover{background:var(--grn2);}
+.next-status-pill{display:inline-flex;align-items:center;gap:5px;background:rgba(98,126,234,0.1);border:1px solid rgba(98,126,234,0.3);border-radius:4px;padding:3px 9px;font-size:10px;color:var(--eth2);font-weight:700;margin-top:6px;}
+
+/* evidence card */
+.scard{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);overflow:hidden;}
+.sch{padding:1.1rem 1.3rem;border-bottom:1px solid var(--brd2);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;}
+.sid{font-family:var(--mono);font-size:11px;color:var(--eth2);}
+.sbg{padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;}
+.sp{background:rgba(6,214,245,0.1);color:var(--cyn);border:1px solid rgba(6,214,245,0.25);}
+.st{background:rgba(255,183,0,0.1);color:var(--amb);border:1px solid rgba(255,183,0,0.25);}
+.sd{background:rgba(0,255,136,0.1);color:var(--grn);border:1px solid rgba(0,255,136,0.25);}
+.sb2{padding:1.3rem;}
+
+/* custody route */
+.route-viz{display:flex;align-items:center;overflow-x:auto;gap:0;padding:1rem 0;margin-bottom:1.3rem;}
+.wh{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+.wh-box{background:var(--bg3);border:1px solid var(--brd);border-radius:var(--r2);padding:8px 12px;text-align:center;min-width:110px;transition:all .3s;}
+.wh-box.done{border-color:var(--grn);background:rgba(0,255,136,0.05);}
+.wh-box.curr{border-color:var(--eth2);background:rgba(98,126,234,0.08);animation:pulse-eth 2s infinite;}
+.wh-box.pend{opacity:.5;}
+@keyframes pulse-eth{0%,100%{box-shadow:0 0 0 rgba(98,126,234,0);}50%{box-shadow:0 0 12px rgba(98,126,234,0.4);}}
+.wh-ico{font-size:22px;margin-bottom:4px;}
+.wh-name{font-size:10px;font-weight:700;color:var(--txt);}
+.wh-time{font-size:9px;color:var(--txt3);margin-top:2px;}
+.wh-scan{font-size:9px;color:var(--grn);margin-top:2px;font-family:var(--mono);}
+.rt-line{flex:1;min-width:30px;height:2px;background:var(--brd2);position:relative;margin:0 2px;}
+.rt-line.done{background:var(--grn);}
+.rt-line.curr{background:linear-gradient(90deg,var(--grn),var(--eth2));animation:flow 2s linear infinite;}
+@keyframes flow{0%{background-position:0% 0%;}100%{background-position:100% 0%;}}
+
+/* timeline */
+.tline2{position:relative;padding-left:27px;}
+.tline2::before{content:'';position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--brd2);}
+.ti2{position:relative;margin-bottom:1.2rem;}
+.ti2:last-child{margin-bottom:0;}
+.td{position:absolute;left:-23px;top:3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg2);z-index:2;}
+.dd{background:var(--grn);}
+.dc{background:var(--eth2);box-shadow:0 0 10px rgba(98,126,234,.6);animation:pdd 2s infinite;}
+.dp{background:var(--bg5);border-color:var(--brd2);}
+@keyframes pdd{0%,100%{box-shadow:0 0 5px rgba(98,126,234,.3);}50%{box-shadow:0 0 15px rgba(98,126,234,.7);}}
+.tt2{font-size:10px;color:var(--txt3);margin-bottom:1px;font-family:var(--mono);}
+.tl2{font-size:13px;font-weight:700;}
+.ts2{font-size:11px;color:var(--txt2);margin-top:2px;}
+
+/* block viz */
+.bc-panel{margin-top:1.3rem;background:rgba(98,126,234,0.04);border:1px solid rgba(98,126,234,0.18);border-radius:var(--r3);padding:1.1rem;}
+.bc-panel h4{font-size:11px;color:var(--eth2);font-weight:700;margin-bottom:.9rem;text-transform:uppercase;letter-spacing:.5px;}
+.bviz{display:flex;align-items:stretch;overflow-x:auto;padding-bottom:3px;}
+.blk{background:var(--bg3);border:1px solid var(--brd);border-radius:var(--r3);padding:8px 10px;min-width:145px;flex-shrink:0;transition:all .3s;}
+.blk.live{border-color:var(--grn);box-shadow:0 0 10px rgba(0,255,136,0.15);}
+.blk-n{font-size:9px;color:var(--txt3);margin-bottom:3px;text-transform:uppercase;font-weight:700;}
+.blk-h{font-family:var(--mono);font-size:9px;color:var(--eth2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.blk-ph{font-family:var(--mono);font-size:9px;color:var(--txt3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;}
+.blk-fn{font-size:10px;color:var(--amb);margin-top:3px;font-weight:600;}
+.blk-gas{font-size:9px;color:var(--txt3);margin-top:1px;}
+.blk-tx{font-family:var(--mono);font-size:8px;color:var(--grn);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ba{color:var(--eth2);font-size:13px;margin:0 3px;flex-shrink:0;align-self:center;}
+.cd2{margin-top:.9rem;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.cdi{background:var(--bg3);border-radius:var(--r3);padding:8px 10px;}
+.cdl{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px;}
+.cdv{font-size:11px;color:var(--txt);font-family:var(--mono);}
+
+/* gas meter */
+.gas-meter{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.1rem;margin-top:1.2rem;}
+.gas-meter h4{font-size:11px;font-weight:700;color:var(--amb);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.9rem;}
+.gas-table{width:100%;border-collapse:collapse;font-size:11px;}
+.gas-table th{text-align:left;padding:6px 8px;background:var(--bg3);color:var(--txt2);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+.gas-table td{padding:6px 8px;border-top:1px solid var(--brd2);}
+.gas-table td:first-child{font-family:var(--mono);color:var(--eth2);font-size:10px;}
+.gas-table td:nth-child(3){font-family:var(--mono);color:var(--amb);}
+
+/* Admin override panel */
+.admin-panel{background:rgba(168,85,247,0.06);border:1px solid rgba(168,85,247,0.3);border-radius:var(--r);padding:1.2rem;margin-top:1.2rem;}
+.admin-panel h4{font-size:13px;font-weight:700;color:var(--pur);margin-bottom:.7rem;display:flex;align-items:center;gap:7px;}
+.admin-panel p{font-size:11px;color:var(--txt2);margin-bottom:.9rem;line-height:1.6;}
+.admin-btn{background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.4);color:var(--pur);padding:8px 16px;border-radius:var(--r3);cursor:pointer;font-family:var(--font);font-size:12px;font-weight:700;transition:all .2s;}
+.admin-btn:hover{background:rgba(168,85,247,0.25);}
+.admin-warning{font-size:10px;color:rgba(168,85,247,0.7);margin-top:7px;font-style:italic;}
+
+/* ORDERS */
+.ord-w{padding:2rem 1.4rem;max-width:860px;margin:0 auto;}
+.ord-w h2{font-size:1.6rem;font-weight:800;margin-bottom:1.6rem;letter-spacing:-.5px;}
+.oc{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);margin-bottom:10px;overflow:hidden;}
+.oh{padding:.9rem 1.2rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brd2);flex-wrap:wrap;gap:7px;}
+.oid2{font-family:var(--mono);font-size:11px;color:var(--eth2);}
+.odt{font-size:10px;color:var(--txt3);}
+.otot{font-family:var(--mono);font-size:15px;font-weight:700;}
+.oi{padding:9px 1.2rem;display:flex;gap:7px;flex-wrap:wrap;}
+.ocp{display:flex;align-items:center;gap:6px;background:var(--bg3);border-radius:var(--r3);padding:4px 8px;font-size:11px;}
+.of{padding:7px 1.2rem;background:var(--bg);border-top:1px solid var(--brd2);display:flex;gap:7px;justify-content:flex-end;}
+.oab{background:none;border:1px solid var(--brd2);color:var(--txt2);padding:4px 11px;border-radius:var(--r3);cursor:pointer;font-family:var(--font);font-size:11px;transition:all .2s;}
+.oab:hover{color:var(--eth2);border-color:var(--eth);}
+.oab.p{background:rgba(98,126,234,0.08);color:var(--eth2);border-color:rgba(98,126,234,0.25);}
+
+/* BLOCKCHAIN */
+.tech-w{padding:2rem 1.4rem;max-width:1100px;margin:0 auto;}
+.tech-w>h2{font-size:1.6rem;font-weight:800;margin-bottom:3px;letter-spacing:-.5px;}
+.section-h{font-size:1.1rem;font-weight:700;color:var(--eth2);margin:2rem 0 .9rem;}
+.tcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1.1rem;margin-bottom:2rem;}
+.tc2{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.3rem;}
+.tc-h{display:flex;align-items:center;gap:10px;margin-bottom:.8rem;}
+.tc-i{width:38px;height:38px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.tc2 h3{font-size:14px;font-weight:700;}
+.tc2 p{font-size:11px;color:var(--txt2);line-height:1.65;margin-bottom:7px;}
+.tgs{display:flex;flex-wrap:wrap;gap:4px;}
+.steps{display:flex;flex-direction:column;gap:9px;margin-bottom:2rem;}
+.step{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.1rem 1.3rem;display:flex;gap:12px;align-items:flex-start;}
+.sn2{width:28px;height:28px;background:var(--eth);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;color:#fff;}
+.sb3 h4{font-size:13px;font-weight:700;margin-bottom:3px;}
+.sb3 p{font-size:11px;color:var(--txt2);line-height:1.6;}
+.sb3 code{font-family:var(--mono);background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:10px;color:var(--eth2);}
+.sc-box{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.3rem;margin-bottom:1.3rem;}
+.sc-box h3{font-size:13px;font-weight:700;color:var(--eth2);margin-bottom:.9rem;display:flex;align-items:center;gap:7px;}
+pre{background:var(--bg);border:1px solid var(--brd2);border-radius:var(--r2);padding:.9rem;font-family:var(--mono);font-size:10px;line-height:1.75;overflow-x:auto;color:var(--txt2);}
+.kw{color:#569cd6;}.fn{color:#dcdcaa;}.str{color:#ce9178;}.cm{color:#6a9955;}.ty{color:#4ec9b0;}.nm{color:#b5cea8;}
+.dbs{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.2rem;margin-bottom:1.1rem;}
+.dbs h3{font-size:13px;font-weight:700;margin-bottom:.9rem;color:var(--eth2);}
+table{width:100%;border-collapse:collapse;font-size:11px;}
+th{text-align:left;padding:6px 10px;background:var(--bg3);color:var(--txt2);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+td{padding:6px 10px;border-top:1px solid var(--brd2);}
+td:first-child{font-family:var(--mono);color:var(--eth2);font-size:10px;}
+td:nth-child(2){color:var(--txt2);}
+.pk{background:rgba(255,183,0,0.1);color:var(--amb);border:1px solid rgba(255,183,0,0.25);font-size:8px;padding:1px 5px;border-radius:3px;margin-left:3px;}
+.fk{background:rgba(98,126,234,0.1);color:var(--eth2);border:1px solid rgba(98,126,234,0.25);font-size:8px;padding:1px 5px;border-radius:3px;margin-left:3px;}
+
+/* ADMIN PAGE */
+.admin-w{padding:2rem 1.4rem;max-width:900px;margin:0 auto;}
+.admin-w h2{font-size:1.6rem;font-weight:800;margin-bottom:3px;letter-spacing:-.5px;color:var(--pur);}
+.admin-hdr{background:rgba(168,85,247,0.07);border:1px solid rgba(168,85,247,0.25);border-radius:var(--r);padding:1.3rem;margin-bottom:1.6rem;}
+.admin-hdr h4{font-size:12px;font-weight:700;color:var(--pur);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.7px;}
+.admin-hdr p{font-size:12px;color:var(--txt2);line-height:1.6;}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.1rem;margin-bottom:1.6rem;}
+.admin-card{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:1.3rem;}
+.admin-card h3{font-size:13px;font-weight:700;margin-bottom:.5rem;color:var(--txt);}
+.admin-card p{font-size:11px;color:var(--txt2);line-height:1.6;margin-bottom:.9rem;}
+.admin-input{width:100%;background:var(--bg3);border:1px solid var(--brd2);border-radius:var(--r3);padding:8px 10px;color:var(--txt);font-family:var(--font);font-size:12px;outline:none;margin-bottom:8px;transition:border-color .2s;}
+.admin-input:focus{border-color:var(--pur);}
+.admin-action-btn{width:100%;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.4);color:var(--pur);padding:9px;border-radius:var(--r3);cursor:pointer;font-family:var(--font);font-size:12px;font-weight:700;transition:all .2s;}
+.admin-action-btn:hover{background:rgba(168,85,247,0.25);}
+.admin-action-btn.danger{background:rgba(255,61,90,0.1);border-color:rgba(255,61,90,0.35);color:var(--red);}
+.admin-action-btn.danger:hover{background:rgba(255,61,90,0.2);}
+.admin-log{background:var(--bg);border:1px solid var(--brd2);border-radius:var(--r);padding:1rem;max-height:260px;overflow-y:auto;}
+.admin-log h4{font-size:11px;color:var(--eth2);font-weight:700;margin-bottom:.7rem;text-transform:uppercase;letter-spacing:.5px;}
+.log-entry{font-family:var(--mono);font-size:10px;color:var(--txt2);padding:4px 0;border-bottom:1px solid var(--brd2);display:flex;gap:8px;}
+.log-entry:last-child{border-bottom:none;}
+.log-time{color:var(--txt3);flex-shrink:0;}
+.log-msg{color:var(--txt2);}
+.log-msg.ok{color:var(--grn);}
+.log-msg.warn{color:var(--amb);}
+.log-msg.err{color:var(--red);}
+.override-confirm{background:rgba(255,61,90,0.07);border:1px solid rgba(255,61,90,0.3);border-radius:var(--r3);padding:.9rem;margin-top:.8rem;display:none;}
+.override-confirm.show{display:block;}
+
+/* MODALS */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:400;display:none;align-items:center;justify-content:center;backdrop-filter:blur(5px);padding:1rem;}
+.mo.on{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--brd);border-radius:16px;padding:1.8rem;width:420px;max-width:100%;animation:pop .3s ease;max-height:90vh;overflow-y:auto;}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.3rem;}
+.mh h3{font-size:17px;font-weight:800;display:flex;align-items:center;gap:9px;}
+.xb{background:none;border:none;color:var(--txt2);font-size:18px;cursor:pointer;}
+.wcard{background:var(--bg3);border:1px solid var(--brd2);border-radius:var(--r);padding:1.1rem;margin-bottom:.9rem;}
+.wcr{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:6px 0;}
+.wcl{color:var(--txt3);font-size:11px;}
+.wcv{font-family:var(--mono);font-size:11px;}
+.wcv.g{color:var(--grn);}
+.wcv.e{color:var(--eth2);}
+.nbadge{background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.3);color:var(--grn);padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;}
+.ginfo{background:rgba(255,183,0,0.06);border:1px solid rgba(255,183,0,0.22);border-radius:var(--r3);padding:9px 11px;margin-bottom:.9rem;font-size:11px;color:#fcd34d;}
+.ginfo strong{display:block;margin-bottom:3px;font-size:12px;color:var(--amb);}
+.tx-m{background:var(--bg2);border:1px solid rgba(240,100,30,.4);border-radius:16px;padding:1.6rem;width:380px;max-width:100%;animation:pop .3s ease;}
+.tx-m h3{font-size:15px;font-weight:800;margin-bottom:1rem;color:#f0641e;display:flex;align-items:center;gap:7px;}
+.tx-d{background:var(--bg3);border-radius:var(--r2);padding:.9rem;margin-bottom:.9rem;font-size:11px;}
+.tx-r{display:flex;justify-content:space-between;margin:4px 0;}
+.tx-k{color:var(--txt3);}
+.tx-v{font-family:var(--mono);color:var(--txt2);font-size:10px;}
+.tx-gas{background:rgba(255,183,0,0.07);border:1px solid rgba(255,183,0,0.2);border-radius:var(--r3);padding:7px 9px;font-size:10px;color:#fcd34d;margin-bottom:.9rem;}
+.tx-btns{display:flex;gap:7px;}
+.tx-ok{flex:1;background:#f0641e;color:#fff;border:none;padding:10px;border-radius:var(--r2);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;}
+.tx-no{flex:1;background:transparent;color:var(--txt2);border:1px solid var(--brd2);padding:10px;border-radius:var(--r2);font-family:var(--font);font-size:13px;cursor:pointer;}
+.tx-wait{text-align:center;padding:1rem;font-size:12px;color:var(--eth2);}
+.tx-wait .spin{display:inline-block;width:20px;height:20px;border:2px solid var(--eth);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:8px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.qr-m{background:var(--bg2);border:1px solid var(--grn);border-radius:16px;padding:1.6rem;width:380px;max-width:100%;animation:pop .3s ease;text-align:center;}
+.qr-m h3{font-size:15px;font-weight:800;color:var(--grn);margin-bottom:1rem;}
+.qr-frame{width:160px;height:160px;background:var(--bg3);border:2px solid var(--grn);border-radius:var(--r);margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;font-size:80px;position:relative;overflow:hidden;}
+.qr-scan-line{position:absolute;left:0;right:0;height:2px;background:var(--grn);animation:scan 2s infinite;}
+@keyframes scan{0%{top:0;}100%{top:100%;}}
+.qr-info2{font-size:12px;color:var(--txt2);margin-bottom:1rem;line-height:1.6;}
+.qr-next-status{background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);border-radius:var(--r3);padding:8px 12px;margin-bottom:1rem;font-size:11px;color:#6ee7b7;text-align:left;}
+
+/* toast */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid var(--eth);border-radius:var(--r);padding:10px 15px;font-size:12px;color:var(--eth2);z-index:500;display:none;align-items:center;gap:7px;animation:si .3s ease;max-width:300px;}
+.toast.on{display:flex;}
+@keyframes si{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.toast.err{border-color:var(--red);color:var(--red);}
+.toast.succ{border-color:var(--grn);color:var(--grn);}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="brand" onclick="pg('home')">
+    <!-- CustodyChain Logo SVG -->
+    <svg class="b-logo" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="36" height="36" rx="9" fill="url(#lg1)"/>
+      <path d="M8 14l10-6 10 6v8l-10 6-10-6V14z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+      <path d="M18 8v16M8 14l10 6 10-6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+      <circle cx="18" cy="18" r="2.5" fill="#00ff88"/>
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="36" y2="36">
+          <stop offset="0%" stop-color="#627EEA"/>
+          <stop offset="100%" stop-color="#06d6f5"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="b-txt">Custody<em>Chain</em></div>
+  </div>
+  <div class="ntabs">
+    <button class="nt on" id="nt-home" onclick="pg('home')">Home</button>
+    <button class="nt" id="nt-shop" onclick="pg('shop')">Register</button>
+    <button class="nt" id="nt-track" onclick="pg('track')">Track</button>
+    <button class="nt" id="nt-orders" onclick="pg('orders')">Records</button>
+    <button class="nt" id="nt-stakeholders" onclick="pg('stakeholders')">Custodians</button>
+    <button class="nt" id="nt-blockchain" onclick="pg('blockchain')">Blockchain</button>
+    <button class="nt" id="nt-admin" onclick="pg('admin')" style="color:var(--pur)">⚙ Admin</button>
+  </div>
+  <div class="nright">
+    <button class="mm-btn" id="mm-btn" onclick="openModal('wm')">
+      <div class="wdot" id="wdot"></div>
+      <span id="mm-lbl">Connect MetaMask</span>
+    </button>
+    <button class="cpill" onclick="pg('cart')">🧾 <span class="cbadge" id="cbadge">0</span></button>
+  </div>
+</nav>
+
+<!-- WALLET MODAL -->
+<div class="mo" id="wm">
+  <div class="modal">
+    <div class="mh">
+      <h3><span style="font-size:20px">🦊</span> MetaMask — Ganache</h3>
+      <button class="xb" onclick="closeModal('wm')">✕</button>
+    </div>
+    <div id="w-disc">
+      <div class="ginfo"><strong>⚡ Ganache Local Network</strong>RPC: http://127.0.0.1:7545 · Chain ID: 1337 · 10 funded accounts (100 ETH each)</div>
+      <button class="cb3" onclick="connectWallet()"><span style="font-size:15px">🦊</span> Connect MetaMask to Ganache</button>
+    </div>
+    <div id="w-conn" style="display:none">
+      <div class="wcard">
+        <div class="wcr"><span class="wcl">Network</span><span class="nbadge">Ganache Local (1337)</span></div>
+        <div class="wcr"><span class="wcl">Address</span><span class="wcv e" id="w-addr">0x…</span></div>
+        <div class="wcr"><span class="wcl">ETH Balance</span><span class="wcv g" id="w-bal">0 ETH</span></div>
+        <div class="wcr"><span class="wcl">Chain ID</span><span class="wcv">1337</span></div>
+        <div class="wcr"><span class="wcl">Status</span><span class="wcv g">● Connected</span></div>
+      </div>
+      <div class="wcard">
+        <div class="wcr"><span class="wcl">CustodyChain Contract</span></div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--eth2);word-break:break-all;margin:4px 0" id="w-contract">0x…</div>
+        <div class="wcr" style="margin-top:6px"><span class="wcl">Exhibits on-chain</span><span class="wcv g" id="w-shipc">0</span></div>
+        <div class="wcr"><span class="wcl">Total Tx</span><span class="wcv" id="w-txc">0</span></div>
+        <div class="wcr"><span class="wcl">Nonce</span><span class="wcv" id="w-nonce">0</span></div>
+      </div>
+      <button class="cb3" style="background:transparent;color:var(--red);border:1px solid var(--red)" onclick="disconnectWallet()">Disconnect</button>
+    </div>
+  </div>
+</div>
+
+<!-- TX MODAL -->
+<div class="mo" id="txm">
+  <div class="tx-m">
+    <h3><span style="font-size:19px">🦊</span> MetaMask — Sign Transaction</h3>
+    <div id="tx-pending-state">
+      <div class="tx-d">
+        <div class="tx-r"><span class="tx-k">Function</span><span class="tx-v" id="tx-fn">registerEvidence()</span></div>
+        <div class="tx-r"><span class="tx-k">Contract</span><span class="tx-v" id="tx-ct">0x…</span></div>
+        <div class="tx-r"><span class="tx-k">From</span><span class="tx-v" id="tx-fr">0x…</span></div>
+        <div class="tx-r"><span class="tx-k">To (Contract)</span><span class="tx-v" id="tx-to">0x…</span></div>
+        <div class="tx-r"><span class="tx-k">Value</span><span class="tx-v" id="tx-vl">0 ETH</span></div>
+        <div class="tx-r"><span class="tx-k">Network</span><span class="tx-v">Ganache (1337)</span></div>
+      </div>
+      <div class="tx-gas">⛽ Gas Limit: <strong id="tx-gl" style="font-family:var(--mono)">85,412</strong> · Price: 20 Gwei · Max Fee: <strong id="tx-mf" style="font-family:var(--mono)">0.00171 ETH</strong></div>
+      <div class="tx-btns">
+        <button class="tx-no" onclick="rejectTx()">Reject</button>
+        <button class="tx-ok" onclick="confirmTx()">Confirm ✓</button>
+      </div>
+    </div>
+    <div id="tx-wait-state" style="display:none">
+      <div class="tx-wait">
+        <div class="spin"></div><br/>
+        <strong id="tx-wait-msg">Waiting for tx.wait()…</strong><br/>
+        <span style="color:var(--txt3);font-size:10px">Mining block on Ganache…</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR SCAN MODAL -->
+<div class="mo" id="qrm">
+  <div class="qr-m">
+    <h3>📷 Evidence Label Scan</h3>
+    <div class="qr-frame">🧾<div class="qr-scan-line"></div></div>
+    <div class="qr-next-status" id="qr-next-status-display">
+      ⚡ Next custody status will be auto-determined from current state
+    </div>
+    <div class="qr-info2" id="qr-info-txt">Scanning evidence label at custody point…<br/>This triggers recordCustody() on the smart contract.</div>
+    <button class="qr-scan-btn" onclick="doQRScan()">✓ Confirm Scan & Mine Block</button>
+    <div style="margin-top:.6rem"><button class="xb" onclick="closeModal('qrm')" style="color:var(--txt2);font-size:13px;font-family:var(--font)">Cancel</button></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ <span id="toast-msg"></span></div>
+
+<!-- ═══ HOME ═══ -->
+<div class="pg on" id="pg-home" z>
+  <div class="hero w">
+    <div class="hpill"><span class="blink"></span>Live on Ganache · Ethereum · Smart Contracts</div>
+    <h1>Tamper-Proof Evidence<br/>Chain of Custody on <span class="e">Ethereum</span><br/>& <span class="c">Smart Contracts</span></h1>
+    <p class="hero-p">Every evidence handoff records a transaction on Ethereum. The officer's MetaMask signs each custody transfer. Ganache mines blocks. QR labels at every custody point. Admin override when the receiving officer is unavailable.</p>
+    <div class="hbtns">
+      <button class="hb p" onclick="pg('shop')">🧾 Register Evidence</button>
+      <button class="hb m" onclick="openModal('wm')"><span style="font-size:16px">🦊</span> Connect MetaMask</button>
+      <button class="hb adm" onclick="pg('admin')">⚙ Admin Panel</button>
+      <button class="hb s" onclick="pg('stakeholders')">Custodians</button>
+      <button class="hb s" onclick="pg('blockchain')">Architecture →</button>
+    </div>
+    <div class="nbar">
+      <div class="nbi"><div class="nbv" id="nb-bl">47</div><div class="nbl">Blocks Mined</div></div>
+      <div class="nbi"><div class="nbv" id="nb-tx">183</div><div class="nbl">Transactions</div></div>
+      <div class="nbi"><div class="nbv">1337</div><div class="nbl">Chain ID</div></div>
+      <div class="nbi"><div class="nbv" id="nb-sh">12</div><div class="nbl">Exhibits Logged</div></div>
+      <div class="nbi"><div class="nbv">20</div><div class="nbl">Gwei Gas Price</div></div>
+      <div class="nbi"><div class="nbv">10</div><div class="nbl">Ganache Accts</div></div>
+    </div>
+  </div>
+  <div class="w" style="padding-bottom:3rem">
+    <div style="text-align:center;margin-bottom:2rem">
+      <div style="font-size:11px;color:var(--eth2);letter-spacing:1.5px;text-transform:uppercase;font-weight:700;margin-bottom:.5rem">How It Works</div>
+      <div style="font-size:1.6rem;font-weight:800;letter-spacing:-.5px">End-to-End Blockchain Custody Flow</div>
+    </div>
+    <div class="cgrid">
+      <div class="cc"><div class="ci" style="background:rgba(240,100,30,.12)">🦊</div><h3>Officer Wallets</h3><p>Every custodian — seizing officer, transfer officer, lab analyst — holds a MetaMask wallet. Each custody action requires a signature, so no one can fake an evidence transfer without the private key.</p><span class="tg te">EIP-1193 Provider</span></div>
+      <div class="cc"><div class="ci" style="background:rgba(255,183,0,.1)">🔧</div><h3>Ganache Blockchain</h3><p>Ganache runs a local Ethereum at port 7545. Each custody handoff mines a new block. Block hash, gas used, custodian address — all visible in the Ganache GUI.</p><span class="tg ta">Chain ID 1337</span></div>
+      <div class="cc"><div class="ci" style="background:rgba(98,126,234,.1)">🛠</div><h3>Remix IDE + Solidity</h3><p>CustodyChain.sol written in Solidity 0.8.19. Remix compiles and deploys to Ganache via MetaMask. ABI imported into the frontend via ethers.js v5.</p><span class="tg te">Solidity 0.8.19</span></div>
+      <div class="cc"><div class="ci" style="background:rgba(0,255,136,.08)">📱</div><h3>Smart Label Scan Flow</h3><p>System auto-determines the next custody status: Collected → InTransit → AtForensicLab → Secured. Each scan triggers recordCustody() with the correct next enum value.</p><span class="tg tg2">Auto-Status Logic</span></div>
+      <div class="cc"><div class="ci" style="background:rgba(168,85,247,.1)">⚙️</div><h3>Admin Override</h3><p>If the receiving officer doesn't confirm within the grace period, the evidence manager calls adminOverrideCustody() — an onlyOwner function that marks the exhibit Secured, bypassing receipt confirmation.</p><span class="tg tp">Fallback Protection</span></div>
+      <div class="cc"><div class="ci" style="background:rgba(6,214,245,.08)">🔄</div><h3>Real-Time UI Refresh</h3><p>After tx.wait() resolves, the frontend fetches fresh custody status via getEvidenceStatus(). Enum 0–4 is mapped to human-readable labels. UI updates instantly.</p><span class="tg tc">tx.wait() + Refresh</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SHOP ═══ -->
+<div class="pg" id="pg-shop" z>
+  <div class="shop-w w">
+    <div class="tb">
+      <div class="sb"><span>🔍</span><input type="text" placeholder="Search evidence types…" id="psrch" oninput="renderProds()"/></div>
+      <div class="ftabs">
+        <button class="ft on" onclick="setF('All',this)">All</button>
+        <button class="ft" onclick="setF('Digital',this)">Digital</button>
+        <button class="ft" onclick="setF('Physical',this)">Physical</button>
+        <button class="ft" onclick="setF('Documents',this)">Documents</button>
+        <button class="ft" onclick="setF('Biological',this)">Biological</button>
+      </div>
+    </div>
+    <div class="pgrid" id="pgrid"></div>
+  </div>
+</div>
+
+<!-- ═══ PRODUCT DETAIL ═══ -->
+<div class="pg" id="pg-pdetail" z>
+  <div class="pd-w w">
+    <button class="bk" onclick="pg('shop')">← Back to Shop</button>
+    <div class="pd-g" id="pd-content"></div>
+  </div>
+</div>
+
+<!-- ═══ CART ═══ -->
+<div class="pg" id="pg-cart" z>
+  <div class="cart-w">
+    <h2>Evidence Intake Batch</h2>
+    <div id="cart-content"></div>
+  </div>
+</div>
+
+<!-- ═══ CHECKOUT ═══ -->
+<div class="pg" id="pg-checkout" z>
+  <div class="co-w">
+    <h2>Register Custody</h2>
+    <p class="co-sub">Each exhibit will be signed by the officer's MetaMask wallet and permanently recorded on the Ganache Ethereum blockchain as an immutable chain-of-custody entry.</p>
+    <div class="co-g">
+      <div>
+        <div class="co-f">
+          <div class="fst">🧾 Seizure & Custody Details</div>
+          <div class="fr"><div class="fg"><label>Officer First Name</label><input type="text" value="Arjun"/></div><div class="fg"><label>Officer Last Name</label><input type="text" value="Patel"/></div></div>
+          <div class="fg"><label>Police Station</label><input type="text" value="Satellite Police Station"/></div>
+          <div class="fg"><label>FIR / Case Number</label><input type="text" value="FIR 0214/2025 · IPC 379"/></div>
+          <div class="fr"><div class="fg"><label>District</label><input type="text" value="Ahmedabad"/></div><div class="fg"><label>Station Code</label><input type="text" value="GJ-AMD-015"/></div></div>
+          <div class="fr"><div class="fg"><label>State</label><select><option>Gujarat</option><option>Maharashtra</option><option>Karnataka</option><option>Rajasthan</option></select></div><div class="fg"><label>Contact No.</label><input type="text" value="+91 98765 43210"/></div></div>
+          <hr class="fdv"/>
+          <div class="mm-pay">
+            <h4><span style="font-size:17px">🦊</span> Sign with MetaMask (Officer Wallet)</h4>
+            <div id="co-wnc"><div class="mnc">⚠ Connect officer MetaMask wallet first</div><button class="cb3" style="margin-top:7px" onclick="connectWallet()">Connect MetaMask</button></div>
+            <div id="co-wc" style="display:none"><div class="wa" id="co-waddr">0x…</div><div style="font-size:10px;color:var(--txt2);margin-top:6px">Balance: <span id="co-wbal" style="color:var(--grn);font-family:var(--mono)">0 ETH</span></div></div>
+          </div>
+          <button class="pob" onclick="placeOrder()"><span style="font-size:15px">🦊</span> Sign & Register Evidence via MetaMask</button>
+        </div>
+      </div>
+      <div>
+        <div class="co-sm">
+          <h3>Intake Summary</h3>
+          <div id="co-items"></div>
+          <hr class="fdv"/>
+          <div class="sr"><span>Declared Value</span><span id="co-s">₹0</span></div>
+          <div class="sr"><span>Sealing</span><span style="color:var(--grn)">Sealed ✓</span></div>
+          <div class="sr"><span>Surety (18%)</span><span id="co-t">₹0</span></div>
+          <div class="sr tt"><span>Total Valuation</span><span id="co-tot">₹0</span></div>
+          <div class="heb"><strong>🔮 BFV Encrypted</strong>Sensitive case metadata encrypted with BFV (Microsoft SEAL) before on-chain storage.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SUCCESS ═══ -->
+<div class="pg" id="pg-success" z>
+  <div class="succ-w">
+    <div class="s-ico">✓</div>
+    <h2>Evidence Registered On-Chain!</h2>
+    <p>Transaction signed by the officer's MetaMask and mined on the Ganache blockchain. The chain of custody is now live.</p>
+    <div class="txh" id="s-txh" onclick="copyTx()">Tx: 0x…</div>
+    <div class="s-cards">
+      <div class="sci"><div class="scil">Evidence ID</div><div class="sciv m" id="s-oid">—</div></div>
+      <div class="sci"><div class="scil">Block Number</div><div class="sciv m" id="s-bl">—</div></div>
+      <div class="sci"><div class="scil">Custody Status</div><div class="sciv" id="s-status">Registered (0)</div></div>
+      <div class="sci"><div class="scil">Keccak-256 Hash</div><div class="sciv m" id="s-kh">—</div></div>
+      <div class="sci"><div class="scil">Gas Used</div><div class="sciv">85,412 units</div></div>
+      <div class="sci"><div class="scil">Network</div><div class="sciv">Ganache (1337)</div></div>
+      <div class="sci"><div class="scil">Encryption</div><div class="sciv">BFV-2048 ✓</div></div>
+      <div class="sci"><div class="scil">Label QR</div><div class="sciv">Generated ✓</div></div>
+    </div>
+    <div class="s-acts">
+      <button class="hb p" onclick="pg('track')">Track Evidence</button>
+      <button class="hb s" onclick="pg('orders')">My Records</button>
+      <button class="hb s" onclick="pg('shop')">Register More</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TRACKING ═══ -->
+<div class="pg" id="pg-track" z>
+  <div class="tr-w">
+    <h2>Track Evidence</h2>
+    <p style="color:var(--txt2);font-size:12px;margin-bottom:1.2rem">All custody events are Ethereum transactions on Ganache. Enter the Evidence ID to fetch live custody status via <code style="font-family:var(--mono);font-size:10px;color:var(--eth2)">getEvidenceStatus(evidenceHash)</code>.</p>
+    <div class="tir">
+      <input class="ti" id="tinput" type="text" placeholder="e.g. EVD-2025-12345678 or 0x transaction hash"/>
+      <button class="tb2" onclick="doTrack()">Track →</button>
+    </div>
+    <!-- Blockchain status bar (FIX #2) -->
+    <div class="bc-status-bar" id="bc-status-bar" style="display:none">
+      <div>
+        <div class="bc-status-label">getEvidenceStatus() → enum</div>
+        <div style="margin-top:3px;display:flex;align-items:center;gap:8px">
+          <span class="bc-status-val" id="bc-status-val">Status: Registered</span>
+          <span class="bc-status-enum" id="bc-status-enum">(enum: 0)</span>
+          <span class="bc-status-refreshing" id="bc-refreshing" style="display:none">🔄 Fetching from chain…</span>
+        </div>
+      </div>
+      <div style="margin-left:auto">
+        <button onclick="refreshBlockchainStatus()" style="background:rgba(98,126,234,0.1);border:1px solid rgba(98,126,234,0.3);color:var(--eth2);padding:5px 11px;border-radius:var(--r3);cursor:pointer;font-size:11px;font-family:var(--font)">🔄 Refresh Status</button>
+      </div>
+    </div>
+    <!-- QR scan panel -->
+    <div class="qr-panel">
+      <div class="qr-box">📱</div>
+      <div class="qr-info">
+        <h4>📷 Smart Label Scan — Auto Status Detection</h4>
+        <p>System automatically determines the next custody status from the current blockchain state:<br/>
+        <strong style="color:var(--grn)">Registered → Collected → InTransit → AtForensicLab → Secured</strong><br/>
+        Each scan triggers the correct <code style="font-family:var(--mono);font-size:10px">recordCustody()</code> call with the right enum.</p>
+        <div id="next-status-preview" class="next-status-pill" style="display:none">⚡ Next: — </div>
+        <button class="qr-scan-btn" onclick="openQRScan()">📷 Simulate Label Scan at Custody Point</button>
+      </div>
+    </div>
+    <div id="track-result"></div>
+  </div>
+</div>
+
+<!-- ═══ ORDERS ═══ -->
+<div class="pg" id="pg-orders" z>
+  <div class="ord-w">
+    <h2>Evidence Records</h2>
+    <div id="orders-list"></div>
+  </div>
+</div>
+
+<!-- ═══ STAKEHOLDERS ═══ -->
+<div class="pg" id="pg-stakeholders" z>
+  <div class="sh-wrap w">
+    <div style="margin-bottom:1.8rem">
+      <div style="font-size:11px;color:var(--eth2);letter-spacing:1.2px;text-transform:uppercase;font-weight:700;margin-bottom:.4rem">Custody Roles</div>
+      <h2 style="font-size:1.6rem;font-weight:800;letter-spacing:-.5px">Who Holds the Chain of Custody?</h2>
+      <p style="color:var(--txt2);font-size:13px;margin-top:.5rem">Each custodian has a unique Ethereum (MetaMask) wallet address and specific smart contract permissions.</p>
+    </div>
+    <div class="sh-grid">
+      <div class="sh-card" style="border-color:rgba(98,126,234,.35)"><div class="sh-role" style="color:var(--eth2)">🕵 Custodian 1</div><h3>Investigating Officer</h3><p>Takes custody of the exhibit. Their MetaMask wallet is the <code style="font-family:var(--mono);font-size:10px">receivingOfficer</code> address. Calls <code style="font-family:var(--mono);font-size:10px">confirmReceipt()</code> to close custody. If unavailable, the manager can override via <code style="font-family:var(--mono);font-size:10px">adminOverrideCustody()</code>.</p><div class="sh-addr" id="sh-buyer">0xF3A2b5c1E4D9F8A7B6C0E5D3A2B1F4C7E8D9A0B2</div><div class="sh-perms"><span class="sh-perm perm-r">Read Evidence</span><span class="sh-perm perm-c">Confirm Receipt</span><span class="sh-perm perm-r">Verify Hash</span></div></div>
+      <div class="sh-card" style="border-color:rgba(0,255,136,.3)"><div class="sh-role" style="color:var(--grn)">🚨 Custodian 2</div><h3>Seizing / First Responder</h3><p>Registers the exhibit at the scene. Calls <code style="font-family:var(--mono);font-size:10px">registerEvidence()</code> on seizure — records the receiving officer, encrypted case metadata, and a keccak256 hash permanently on-chain.</p><div class="sh-addr" id="sh-seller">0x742d35Cc6634C0532925a3b8D4C9Fe2e8f1b3A7C</div><div class="sh-perms"><span class="sh-perm perm-c">Register Evidence</span><span class="sh-perm perm-r">Read Own Cases</span></div></div>
+      <div class="sh-card" style="border-color:rgba(255,183,0,.3)"><div class="sh-role" style="color:var(--amb)">📦 Custodian 3</div><h3>Transfer Officer</h3><p>Evidence movers scan the exhibit label at each handoff. Their wallets call <code style="font-family:var(--mono);font-size:10px">recordCustody()</code> — each scan triggers a new Ethereum transaction and mines a new block.</p><div class="sh-addr" id="sh-logistics">0x1aB3c5E7D9f0A2B4C6E8D0F2A4B6C8E0D2F4A6B8</div><div class="sh-perms"><span class="sh-perm perm-u">Record Custody</span><span class="sh-perm perm-r">Scan Label</span></div></div>
+      <div class="sh-card" style="border-color:rgba(168,85,247,.3)"><div class="sh-role" style="color:var(--pur)">⚙️ Custodian 4</div><h3>Evidence Manager (Admin)</h3><p>Deployed the contract via Remix IDE. Has <code style="font-family:var(--mono);font-size:10px">onlyOwner</code> privilege — can authorize custodians and call <code style="font-family:var(--mono);font-size:10px">adminOverrideCustody()</code> if the receiving officer is unavailable after the grace period.</p><div class="sh-addr" id="sh-owner">0x5FbDB2315678afecb367f032d93F642f64180aa3</div><div class="sh-perms"><span class="sh-perm perm-c">Deploy Contract</span><span class="sh-perm perm-u">Authorize Custodians</span><span class="sh-perm perm-d">Override Custody</span></div></div>
+      <div class="sh-card" style="border-color:rgba(6,214,245,.3)"><div class="sh-role" style="color:var(--cyn)">🔬 Custodian 5</div><h3>Forensic Lab (FSL)</h3><p>The lab has its own authorized Ethereum address. Scanning the exhibit in at the lab gate triggers <code style="font-family:var(--mono);font-size:10px">recordCustody()</code> — mined as a new block with the analyst's signature.</p><div class="sh-addr">0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199</div><div class="sh-perms"><span class="sh-perm perm-u">Record Custody</span><span class="sh-perm perm-r">Read Route</span></div></div>
+      <div class="sh-card" style="border-color:rgba(255,61,90,.3)"><div class="sh-role" style="color:var(--red)">⚖️ Custodian 6</div><h3>Court / Judicial Auditor</h3><p>Read-only access. Calls <code style="font-family:var(--mono);font-size:10px">verifyEvidenceHash()</code> to independently confirm exhibit integrity. The public ledger means any party can verify the chain without trusting anyone.</p><div class="sh-addr">0xdD2FD4581271e230360230F9337D5c0430Bf44C0</div><div class="sh-perms"><span class="sh-perm perm-r">Read All Events</span><span class="sh-perm perm-r">Verify Hashes</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN PAGE (FIX #1, #8) ═══ -->
+<div class="pg" id="pg-admin" z>
+  <div class="admin-w">
+    <h2>⚙ Admin Control Panel</h2>
+    <p style="color:var(--txt2);font-size:13px;margin-bottom:1.5rem">Owner-only functions — <code style="font-family:var(--mono);font-size:10px;color:var(--pur)">onlyOwner</code> modifier required. Simulate Remix IDE admin calls to the deployed CustodyChain contract.</p>
+    <div class="admin-hdr">
+      <h4>🔐 Owner Wallet Connected</h4>
+      <p>Contract owner: <code style="font-family:var(--mono);font-size:10px">0x5FbDB2315678afecb367f032d93F642f64180aa3</code> · Ganache (1337) · Admin functions bypass standard role restrictions.</p>
+    </div>
+
+    <div class="admin-grid">
+      <!-- ADMIN OVERRIDE DELIVERY (FIX #1) -->
+      <div class="admin-card">
+        <h3>⚖️ adminOverrideCustody()</h3>
+        <p>Mark an exhibit as <strong style="color:var(--grn)">Secured</strong> without receiving-officer confirmation. Used when the officer is unavailable beyond the grace period. Records an override transfer on-chain.</p>
+        <input class="admin-input" id="adm-override-id" placeholder="Evidence ID (e.g. EVD-2025-12345678)"/>
+        <input class="admin-input" id="adm-override-reason" placeholder="Reason (e.g. Receiving officer unavailable)"/>
+        <button class="admin-action-btn" onclick="showOverrideConfirm()">⚠ Trigger Admin Override</button>
+        <div class="override-confirm" id="override-confirm">
+          <div style="font-size:11px;color:var(--red);margin-bottom:8px">⚠ This is irreversible. Admin override will set isSecured=true and emit CustodySecured event with override flag.</div>
+          <div style="display:flex;gap:7px">
+            <button class="admin-action-btn danger" onclick="execAdminOverride()">✓ Confirm Override</button>
+            <button onclick="document.getElementById('override-confirm').classList.remove('show')" style="background:none;border:1px solid var(--brd2);color:var(--txt2);padding:8px 12px;border-radius:var(--r3);cursor:pointer;font-size:11px">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUTHORIZE LOGISTICS -->
+      <div class="admin-card">
+        <h3>✅ authorizeCustodian()</h3>
+        <p>Add a wallet address to the <code style="font-family:var(--mono);font-size:10px">authorizedCustodians</code> mapping. This allows the address to call <code style="font-family:var(--mono);font-size:10px">recordCustody()</code>.</p>
+        <input class="admin-input" id="adm-auth-addr" placeholder="0x Wallet address to authorize"/>
+        <button class="admin-action-btn" onclick="execAuthorize()">✓ Authorize Address</button>
+      </div>
+
+      <!-- FORCE STATUS UPDATE -->
+      <div class="admin-card">
+        <h3>🔄 Force Status Update</h3>
+        <p>Emergency bypass — directly set an exhibit's custody status without going through the normal transfer flow. Only for critical corrections.</p>
+        <input class="admin-input" id="adm-force-id" placeholder="Evidence ID"/>
+        <select class="admin-input" id="adm-force-status">
+          <option value="0">0 — Registered</option>
+          <option value="1">1 — Collected</option>
+          <option value="2">2 — InTransit</option>
+          <option value="3">3 — AtForensicLab</option>
+          <option value="4">4 — Secured</option>
+        </select>
+        <button class="admin-action-btn" onclick="execForceStatus()">⚡ Force Status Change</button>
+      </div>
+
+      <!-- BACKEND /evidence/:evidenceId endpoint (FIX #6) -->
+      <div class="admin-card">
+        <h3>🌐 GET /evidence/:evidenceId</h3>
+        <p>Simulate the backend API endpoint that merges MongoDB + blockchain data into a unified response. Returns the enriched custody record.</p>
+        <input class="admin-input" id="adm-api-id" placeholder="Evidence ID to query"/>
+        <button class="admin-action-btn" onclick="simulateTrackAPI()">📡 Call /evidence/:evidenceId</button>
+        <div id="adm-api-result" style="margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--grn);background:var(--bg3);border-radius:var(--r3);padding:8px;display:none;max-height:180px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN LOG -->
+    <div class="admin-log" id="admin-log">
+      <h4>📋 Admin Transaction Log</h4>
+      <div id="admin-log-entries">
+        <div class="log-entry"><span class="log-time">[SYSTEM]</span><span class="log-msg">Admin panel initialized. Contract: 0x5FbDB…aa3 · Network: Ganache (1337)</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BLOCKCHAIN ═══ -->
+<div class="pg" id="pg-blockchain" z>
+  <div class="tech-w">
+    <h2>Blockchain Implementation Guide</h2>
+    <p style="color:var(--txt2);font-size:13px;margin-bottom:.5rem">Complete technical breakdown — Remix IDE, MetaMask, Ganache, Smart Contract (with Admin Override), label scanning, custodyService.js, Backend API.</p>
+
+    <div class="section-h">📄 Solidity Smart Contract — CustodyChain.sol (v4 with Admin Override)</div>
+    <div class="sc-box">
+      <h3>📄 CustodyChain.sol — adminOverrideCustody() + getEvidenceStatus() + getCustodyTransfer()</h3>
+      <pre><span class="cm">// SPDX-License-Identifier: MIT</span>
+<span class="cm">// CustodyChain v4 — Admin Override + getEvidenceStatus() + getCustodyTransfer()</span>
+<span class="kw">pragma</span> solidity ^<span class="nm">0.8.19</span>;
+
+<span class="kw">contract</span> <span class="ty">CustodyChain</span> {
+
+    <span class="kw">enum</span> <span class="ty">Status</span> {
+        Registered,      <span class="cm">// 0</span>
+        Collected,       <span class="cm">// 1</span>
+        InTransit,       <span class="cm">// 2</span>
+        AtForensicLab,   <span class="cm">// 3</span>
+        Secured          <span class="cm">// 4</span>
+    }
+
+    <span class="kw">struct</span> <span class="ty">CustodyTransfer</span> {
+        <span class="ty">string</span>   location;
+        <span class="ty">address</span>  transferredBy;
+        <span class="ty">uint256</span>  timestamp;
+        <span class="ty">bytes32</span>  transferHash;
+        <span class="ty">bool</span>     adminOverride; <span class="cm">// NEW: flag for admin overrides</span>
+    }
+
+    <span class="kw">struct</span> <span class="ty">Evidence</span> {
+        <span class="ty">bytes32</span>           evidenceId;
+        <span class="ty">address</span>           seizingOfficer;
+        <span class="ty">address</span>           receivingOfficer;
+        <span class="ty">bytes</span>             encryptedMeta;
+        <span class="ty">bytes32</span>           dataHash;
+        <span class="ty">Status</span>            status;
+        <span class="ty">uint256</span>           registeredAt;
+        <span class="ty">uint256</span>           updatedAt;
+        <span class="ty">bool</span>              isSecured;
+        <span class="ty">CustodyTransfer</span>[]  transfers;
+    }
+
+    <span class="ty">address</span>  <span class="kw">public</span> owner;
+    <span class="ty">uint256</span>  <span class="kw">public</span> evidenceCount;
+    <span class="ty">mapping</span>(<span class="ty">bytes32</span> => <span class="ty">Evidence</span>)   <span class="kw">public</span>  evidences;
+    <span class="ty">mapping</span>(<span class="ty">address</span> => <span class="ty">bool</span>)      <span class="kw">public</span>  authorizedCustodians;
+
+    <span class="kw">event</span> <span class="fn">EvidenceRegistered</span>(<span class="ty">bytes32</span> <span class="kw">indexed</span> evidenceId, <span class="ty">address</span> seizingOfficer, <span class="ty">address</span> receivingOfficer, <span class="ty">bytes32</span> dataHash, <span class="ty">uint256</span> ts);
+    <span class="kw">event</span> <span class="fn">StatusUpdated</span>(<span class="ty">bytes32</span> <span class="kw">indexed</span> evidenceId, <span class="ty">Status</span> newStatus, <span class="ty">address</span> updatedBy, <span class="ty">uint256</span> ts);
+    <span class="kw">event</span> <span class="fn">CustodyRecorded</span>(<span class="ty">bytes32</span> <span class="kw">indexed</span> evidenceId, <span class="ty">string</span> location, <span class="ty">address</span> custodian, <span class="ty">bytes32</span> transferHash, <span class="ty">uint256</span> ts);
+    <span class="kw">event</span> <span class="fn">CustodySecured</span>(<span class="ty">bytes32</span> <span class="kw">indexed</span> evidenceId, <span class="ty">address</span> securedBy, <span class="ty">bool</span> adminOverride, <span class="ty">uint256</span> ts);
+
+    <span class="kw">modifier</span> <span class="fn">onlyOwner</span>() { <span class="kw">require</span>(msg.sender == owner, <span class="str">"Not owner"</span>); _; }
+    <span class="kw">modifier</span> <span class="fn">onlyCustodian</span>() {
+        <span class="kw">require</span>(authorizedCustodians[msg.sender] || msg.sender == owner, <span class="str">"Not authorized"</span>); _;
+    }
+    <span class="kw">modifier</span> <span class="fn">exists</span>(<span class="ty">bytes32</span> id) { <span class="kw">require</span>(evidences[id].registeredAt != <span class="nm">0</span>, <span class="str">"Not found"</span>); _; }
+
+    <span class="kw">constructor</span>() { owner = msg.sender; }
+
+    <span class="cm">// ── 1. registerEvidence() ──────────────────────────────────────────</span>
+    <span class="kw">function</span> <span class="fn">registerEvidence</span>(
+        <span class="ty">string</span> <span class="kw">memory</span> _evidenceId,
+        <span class="ty">address</span> _receivingOfficer,
+        <span class="ty">bytes</span>  <span class="kw">memory</span> _encMeta
+    ) <span class="kw">external</span> <span class="kw">returns</span> (<span class="ty">bytes32</span> evidenceHash) {
+        evidenceHash = keccak256(abi.encodePacked(_evidenceId));
+        <span class="ty">bytes32</span> dHash = keccak256(abi.encodePacked(_evidenceId, _receivingOfficer, _encMeta, block.timestamp));
+        <span class="ty">Evidence</span> <span class="kw">storage</span> e = evidences[evidenceHash];
+        e.evidenceId = evidenceHash; e.seizingOfficer = msg.sender; e.receivingOfficer = _receivingOfficer;
+        e.encryptedMeta = _encMeta; e.dataHash = dHash;
+        e.status = <span class="ty">Status</span>.Registered; e.registeredAt = block.timestamp; e.updatedAt = block.timestamp;
+        evidenceCount++;
+        <span class="kw">emit</span> <span class="fn">EvidenceRegistered</span>(evidenceHash, msg.sender, _receivingOfficer, dHash, block.timestamp);
+    }
+
+    <span class="cm">// ── 2. recordCustody() — label scan at custody point ─────────────</span>
+    <span class="kw">function</span> <span class="fn">recordCustody</span>(
+        <span class="ty">bytes32</span> _evidenceHash,
+        <span class="ty">string</span> <span class="kw">memory</span> _location,
+        <span class="ty">Status</span> _newStatus
+    ) <span class="kw">external</span> <span class="fn">onlyCustodian</span> <span class="fn">exists</span>(_evidenceHash) {
+        <span class="ty">Evidence</span> <span class="kw">storage</span> e = evidences[_evidenceHash];
+        <span class="kw">require</span>(<span class="ty">uint</span>(_newStatus) > <span class="ty">uint</span>(e.status), <span class="str">"Status can only advance"</span>);
+        <span class="ty">bytes32</span> transferHash = keccak256(abi.encodePacked(_location, block.timestamp, msg.sender));
+        e.transfers.push(<span class="ty">CustodyTransfer</span>({
+            location: _location, transferredBy: msg.sender,
+            timestamp: block.timestamp, transferHash: transferHash, adminOverride: <span class="kw">false</span>
+        }));
+        e.status = _newStatus; e.updatedAt = block.timestamp;
+        <span class="kw">emit</span> <span class="fn">CustodyRecorded</span>(_evidenceHash, _location, msg.sender, transferHash, block.timestamp);
+        <span class="kw">emit</span> <span class="fn">StatusUpdated</span>(_evidenceHash, _newStatus, msg.sender, block.timestamp);
+    }
+
+    <span class="cm">// ── 3. confirmReceipt() — receiving officer confirms ──────────────</span>
+    <span class="kw">function</span> <span class="fn">confirmReceipt</span>(<span class="ty">bytes32</span> _evidenceHash) <span class="kw">external</span> <span class="fn">exists</span>(_evidenceHash) {
+        <span class="ty">Evidence</span> <span class="kw">storage</span> e = evidences[_evidenceHash];
+        <span class="kw">require</span>(msg.sender == e.receivingOfficer, <span class="str">"Only receiving officer"</span>);
+        <span class="kw">require</span>(!e.isSecured, <span class="str">"Already secured"</span>);
+        e.status = <span class="ty">Status</span>.Secured; e.isSecured = <span class="kw">true</span>; e.updatedAt = block.timestamp;
+        <span class="kw">emit</span> <span class="fn">CustodySecured</span>(_evidenceHash, msg.sender, <span class="kw">false</span>, block.timestamp);
+    }
+
+    <span class="cm">// ── 4. adminOverrideCustody() — owner bypasses receiving officer ──</span>
+    <span class="cm">// Called when the receiving officer is unavailable after the grace period</span>
+    <span class="kw">function</span> <span class="fn">adminOverrideCustody</span>(
+        <span class="ty">bytes32</span> _evidenceHash,
+        <span class="ty">string</span> <span class="kw">memory</span> _reason
+    ) <span class="kw">external</span> <span class="fn">onlyOwner</span> <span class="fn">exists</span>(_evidenceHash) {
+        <span class="ty">Evidence</span> <span class="kw">storage</span> e = evidences[_evidenceHash];
+        <span class="kw">require</span>(!e.isSecured, <span class="str">"Already secured"</span>);
+        <span class="cm">// Record override as a special custody transfer</span>
+        <span class="ty">bytes32</span> overrideHash = keccak256(abi.encodePacked(_reason, block.timestamp, msg.sender));
+        e.transfers.push(<span class="ty">CustodyTransfer</span>({
+            location: _reason, transferredBy: msg.sender,
+            timestamp: block.timestamp, transferHash: overrideHash, adminOverride: <span class="kw">true</span>
+        }));
+        e.status = <span class="ty">Status</span>.Secured; e.isSecured = <span class="kw">true</span>; e.updatedAt = block.timestamp;
+        <span class="kw">emit</span> <span class="fn">CustodySecured</span>(_evidenceHash, msg.sender, <span class="kw">true</span>, block.timestamp);
+        <span class="kw">emit</span> <span class="fn">StatusUpdated</span>(_evidenceHash, <span class="ty">Status</span>.Secured, msg.sender, block.timestamp);
+    }
+
+    <span class="cm">// ── 5. getEvidenceStatus() → returns uint enum ───────────────────</span>
+    <span class="kw">function</span> <span class="fn">getEvidenceStatus</span>(<span class="ty">bytes32</span> _evidenceHash)
+        <span class="kw">external</span> <span class="kw">view</span> <span class="fn">exists</span>(_evidenceHash)
+        <span class="kw">returns</span> (<span class="ty">uint8</span> statusEnum, <span class="ty">bool</span> isSecured, <span class="ty">uint256</span> updatedAt) {
+        <span class="ty">Evidence</span> <span class="kw">storage</span> e = evidences[_evidenceHash];
+        <span class="kw">return</span> (<span class="ty">uint8</span>(e.status), e.isSecured, e.updatedAt);
+    }
+
+    <span class="cm">// ── 6. getCustodyTransfer() — fetch single transfer ──────────────</span>
+    <span class="kw">function</span> <span class="fn">getCustodyTransfer</span>(<span class="ty">bytes32</span> _evidenceHash, <span class="ty">uint256</span> _idx)
+        <span class="kw">external</span> <span class="kw">view</span> <span class="fn">exists</span>(_evidenceHash)
+        <span class="kw">returns</span> (<span class="ty">string</span> <span class="kw">memory</span> location, <span class="ty">address</span> transferredBy,
+                 <span class="ty">uint256</span> timestamp, <span class="ty">bytes32</span> transferHash, <span class="ty">bool</span> adminOverride) {
+        <span class="ty">CustodyTransfer</span> <span class="kw">storage</span> t = evidences[_evidenceHash].transfers[_idx];
+        <span class="kw">return</span> (t.location, t.transferredBy, t.timestamp, t.transferHash, t.adminOverride);
+    }
+
+    <span class="cm">// ── 7. authorizeCustodian() ───────────────────────────────────────</span>
+    <span class="kw">function</span> <span class="fn">authorizeCustodian</span>(<span class="ty">address</span> _addr) <span class="kw">external</span> <span class="fn">onlyOwner</span> {
+        authorizedCustodians[_addr] = <span class="kw">true</span>;
+    }
+
+    <span class="cm">// ── 8. verifyEvidenceHash() ───────────────────────────────────────</span>
+    <span class="kw">function</span> <span class="fn">verifyEvidenceHash</span>(<span class="ty">bytes32</span> _evidenceHash, <span class="ty">bytes32</span> _claimed)
+        <span class="kw">external</span> <span class="kw">view</span> <span class="kw">returns</span> (<span class="ty">bool</span>) {
+        <span class="kw">return</span> evidences[_evidenceHash].dataHash == _claimed;
+    }
+
+    <span class="kw">function</span> <span class="fn">getTransferCount</span>(<span class="ty">bytes32</span> _evidenceHash)
+        <span class="kw">external</span> <span class="kw">view</span> <span class="kw">returns</span> (<span class="ty">uint256</span>) {
+        <span class="kw">return</span> evidences[_evidenceHash].transfers.length;
+    }
+}</pre>
+    </div>
+
+    <div class="section-h">📦 custodyService.js — FIX #3</div>
+    <div class="sc-box">
+      <h3>📦 custodyService.js — Fetch custody status + transfer history</h3>
+      <pre><span class="cm">// custodyService.js — FIX #3: Fetch custody status + getCustodyTransfer() history</span>
+<span class="kw">import</span> { ethers } <span class="kw">from</span> <span class="str">'ethers'</span>;
+<span class="kw">import</span> { CONTRACT_ADDRESS, ABI } <span class="kw">from</span> <span class="str">'./contractConfig'</span>;
+
+<span class="cm">// FIX #2: Status enum map — getEvidenceStatus returns uint8 0–4</span>
+<span class="kw">export const</span> STATUS_MAP = {
+  <span class="nm">0</span>: { label: <span class="str">'Registered'</span>,     color: <span class="str">'#06d6f5'</span>, icon: <span class="str">'📋'</span> },
+  <span class="nm">1</span>: { label: <span class="str">'Collected'</span>,      color: <span class="str">'#ffb700'</span>, icon: <span class="str">'📦'</span> },
+  <span class="nm">2</span>: { label: <span class="str">'In Transit'</span>,     color: <span class="str">'#8FA7F0'</span>, icon: <span class="str">'🚚'</span> },
+  <span class="nm">3</span>: { label: <span class="str">'At Forensic Lab'</span>, color: <span class="str">'#a855f7'</span>, icon: <span class="str">'🔬'</span> },
+  <span class="nm">4</span>: { label: <span class="str">'Secured'</span>,        color: <span class="str">'#00ff88'</span>, icon: <span class="str">'🔒'</span> },
+};
+
+<span class="cm">// FIX #5: Next status auto-determination (label scan flow)</span>
+<span class="kw">export function</span> <span class="fn">getNextStatus</span>(currentEnum) {
+  <span class="kw">const</span> map = { <span class="nm">0</span>: <span class="nm">1</span>, <span class="nm">1</span>: <span class="nm">2</span>, <span class="nm">2</span>: <span class="nm">3</span>, <span class="nm">3</span>: <span class="nm">4</span> };
+  <span class="kw">return</span> map[currentEnum] ?? <span class="kw">null</span>; <span class="cm">// null if already Secured</span>
+}
+
+<span class="cm">// FIX #2: Call getEvidenceStatus(evidenceHash) and map enum to text</span>
+<span class="kw">export async function</span> <span class="fn">fetchEvidenceStatus</span>(evidenceHash) {
+  <span class="kw">const</span> provider = <span class="kw">new</span> ethers.providers.<span class="fn">Web3Provider</span>(window.ethereum);
+  <span class="kw">const</span> contract = <span class="kw">new</span> ethers.<span class="fn">Contract</span>(CONTRACT_ADDRESS, ABI, provider);
+  <span class="kw">const</span> [statusEnum, isSecured, updatedAt] =
+    <span class="kw">await</span> contract.<span class="fn">getEvidenceStatus</span>(evidenceHash);
+  <span class="kw">return</span> {
+    statusEnum: statusEnum.toNumber(),
+    statusText: STATUS_MAP[statusEnum.toNumber()].label,
+    isSecured,
+    updatedAt: <span class="kw">new</span> <span class="ty">Date</span>(updatedAt.toNumber() * <span class="nm">1000</span>).toLocaleString(),
+  };
+}
+
+<span class="cm">// FIX #3: Fetch all transfers using getCustodyTransfer(hash, idx)</span>
+<span class="kw">export async function</span> <span class="fn">fetchTransfers</span>(evidenceHash) {
+  <span class="kw">const</span> provider = <span class="kw">new</span> ethers.providers.<span class="fn">Web3Provider</span>(window.ethereum);
+  <span class="kw">const</span> contract = <span class="kw">new</span> ethers.<span class="fn">Contract</span>(CONTRACT_ADDRESS, ABI, provider);
+  <span class="kw">const</span> count = (<span class="kw">await</span> contract.<span class="fn">getTransferCount</span>(evidenceHash)).toNumber();
+  <span class="kw">const</span> transfers = [];
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="nm">0</span>; i &lt; count; i++) {
+    <span class="kw">const</span> [location, transferredBy, timestamp, transferHash, adminOverride] =
+      <span class="kw">await</span> contract.<span class="fn">getCustodyTransfer</span>(evidenceHash, i);
+    transfers.push({
+      index: i, location, transferredBy, transferHash,
+      timestamp: <span class="kw">new</span> <span class="ty">Date</span>(timestamp.toNumber() * <span class="nm">1000</span>).toLocaleString(),
+      adminOverride,
+    });
+  }
+  <span class="kw">return</span> transfers;
+}
+
+<span class="cm">// FIX #7: Wait for tx.wait() then refresh all evidence data</span>
+<span class="kw">export async function</span> <span class="fn">executeAndRefresh</span>(contractWrite, evidenceHash, onUpdate) {
+  <span class="kw">const</span> tx = <span class="kw">await</span> contractWrite; <span class="cm">// send transaction</span>
+  onUpdate({ loading: <span class="kw">true</span>, msg: <span class="str">'Waiting for tx.wait()…'</span> });
+  <span class="kw">const</span> receipt = <span class="kw">await</span> tx.<span class="fn">wait</span>(); <span class="cm">// ← wait for block confirmation</span>
+  <span class="kw">const</span> [status, transfers] = <span class="kw">await</span> Promise.<span class="fn">all</span>([
+    <span class="fn">fetchEvidenceStatus</span>(evidenceHash),
+    <span class="fn">fetchTransfers</span>(evidenceHash),
+  ]);
+  onUpdate({ loading: <span class="kw">false</span>, status, transfers, receipt }); <span class="cm">// refresh UI</span>
+  <span class="kw">return</span> { receipt, status, transfers };
+}</pre>
+    </div>
+
+    <div class="section-h">🌐 Backend API — /evidence/:evidenceId (FIX #6)</div>
+    <div class="sc-box">
+      <h3>🌐 Express.js Backend — Merge MongoDB + Blockchain Data</h3>
+      <pre><span class="cm">// server/routes/evidence.js — FIX #6: /evidence/:evidenceId endpoint</span>
+<span class="kw">import</span> express <span class="kw">from</span> <span class="str">'express'</span>;
+<span class="kw">import</span> { ethers } <span class="kw">from</span> <span class="str">'ethers'</span>;
+<span class="kw">import</span> Evidence <span class="kw">from</span> <span class="str">'../models/Evidence'</span>; <span class="cm">// MongoDB model</span>
+<span class="kw">import</span> { CONTRACT_ADDRESS, ABI } <span class="kw">from</span> <span class="str">'../contractConfig'</span>;
+<span class="kw">import</span> { STATUS_MAP } <span class="kw">from</span> <span class="str">'../custodyService'</span>;
+
+<span class="kw">const</span> router = express.<span class="fn">Router</span>();
+
+<span class="cm">// GET /evidence/:evidenceId — merge MongoDB + blockchain data</span>
+router.<span class="fn">get</span>(<span class="str">'/evidence/:evidenceId'</span>, <span class="kw">async</span> (req, res) => {
+  <span class="kw">try</span> {
+    <span class="cm">// 1. Fetch MongoDB off-chain case record</span>
+    <span class="kw">const</span> mongoRec = <span class="kw">await</span> Evidence.<span class="fn">findOne</span>({ evidenceId: req.params.evidenceId });
+    <span class="kw">if</span> (!mongoRec) <span class="kw">return</span> res.<span class="fn">status</span>(<span class="nm">404</span>).<span class="fn">json</span>({ error: <span class="str">'Evidence not found'</span> });
+
+    <span class="cm">// 2. Derive evidenceHash (keccak256 of evidenceId string)</span>
+    <span class="kw">const</span> evidenceHash = ethers.utils.<span class="fn">keccak256</span>(
+      ethers.utils.<span class="fn">toUtf8Bytes</span>(req.params.evidenceId)
+    );
+
+    <span class="cm">// 3. Connect to Ganache and call contract view functions</span>
+    <span class="kw">const</span> provider = <span class="kw">new</span> ethers.providers.<span class="fn">JsonRpcProvider</span>(<span class="str">'http://127.0.0.1:7545'</span>);
+    <span class="kw">const</span> contract = <span class="kw">new</span> ethers.<span class="fn">Contract</span>(CONTRACT_ADDRESS, ABI, provider);
+
+    <span class="kw">const</span> [statusEnum, isSecured, updatedAt] =
+      <span class="kw">await</span> contract.<span class="fn">getEvidenceStatus</span>(evidenceHash);
+    <span class="kw">const</span> tCount = (<span class="kw">await</span> contract.<span class="fn">getTransferCount</span>(evidenceHash)).toNumber();
+
+    <span class="kw">const</span> transfers = [];
+    <span class="kw">for</span> (<span class="kw">let</span> i = <span class="nm">0</span>; i &lt; tCount; i++) {
+      <span class="kw">const</span> t = <span class="kw">await</span> contract.<span class="fn">getCustodyTransfer</span>(evidenceHash, i);
+      transfers.push({
+        index: i,
+        location: t[<span class="nm">0</span>],
+        transferredBy: t[<span class="nm">1</span>],
+        timestamp: <span class="kw">new</span> <span class="ty">Date</span>(t[<span class="nm">2</span>].toNumber() * <span class="nm">1000</span>).toISOString(),
+        transferHash: t[<span class="nm">3</span>],
+        adminOverride: t[<span class="nm">4</span>],
+      });
+    }
+
+    <span class="cm">// 4. Merge MongoDB + blockchain into unified response</span>
+    <span class="kw">return</span> res.<span class="fn">json</span>({
+      evidenceId: mongoRec.evidenceId,
+      evidenceHash,
+      receivingOfficer: mongoRec.receivingOfficer,
+      exhibits: mongoRec.exhibits,
+      declaredValueINR: mongoRec.declaredValue,
+      firNumber: mongoRec.firNumber,
+      date: mongoRec.createdAt,
+      <span class="cm">// Blockchain data</span>
+      blockchain: {
+        statusEnum: statusEnum.toNumber(),
+        statusText: STATUS_MAP[statusEnum.toNumber()].label,
+        isSecured,
+        updatedAt: <span class="kw">new</span> <span class="ty">Date</span>(updatedAt.toNumber() * <span class="nm">1000</span>).toISOString(),
+        transfers,
+        network: <span class="str">'Ganache (1337)'</span>,
+        contract: CONTRACT_ADDRESS,
+      }
+    });
+  } <span class="kw">catch</span> (err) {
+    console.<span class="fn">error</span>(err);
+    res.<span class="fn">status</span>(<span class="nm">500</span>).<span class="fn">json</span>({ error: err.message });
+  }
+});
+
+<span class="kw">export default</span> router;</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// CustodyChain v4 — JavaScript
+// FIX #1: Admin override custody
+// FIX #2: getEvidenceStatus + enum map
+// FIX #3: custodyService (shown in docs)
+// FIX #4: Real-time custody status display
+// FIX #5: Smart label scan auto-next-status
+// FIX #6: Backend API simulation
+// FIX #7: tx.wait() before UI refresh
+// FIX #8: Admin fallback panel
+// ═══════════════════════════════════════════════════════════════════
+
+const CONTRACT = '0x5FbDB2315678afecb367f032d93F642f64180aa3';
+const GANACHE_ACCTS = [
+  '0xF3A2b5c1E4D9F8A7B6C0E5D3A2B1F4C7E8D9A0B2',
+  '0x742d35Cc6634C0532925a3b8D4C9Fe2e8f1b3A7C',
+  '0x1aB3c5E7D9f0A2B4C6E8D0F2A4B6C8E0D2F4A6B8',
+  '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+];
+
+const CUSTODY_POINTS = [
+  {name:'Crime Scene\nCollection',ico:'🔍',fn:'recordCustody(Collected)',gas:'62,000',status:1},
+  {name:'Police Station\nMalkhana',ico:'🏛',fn:'recordCustody(InTransit)',gas:'62,000',status:2},
+  {name:'FSL Gandhinagar\nForensic Lab',ico:'🔬',fn:'recordCustody(AtForensicLab)',gas:'35,000',status:3},
+  {name:'Evidence Vault\nSecure Storage',ico:'🗄',fn:'recordCustody(AtForensicLab)',gas:'62,000',status:3},
+  {name:'Court\nFinal Custody',ico:'⚖️',fn:'confirmReceipt() / adminOverrideCustody()',gas:'55,000',status:4},
+];
+const WAREHOUSES = CUSTODY_POINTS; // alias retained for internal references
+
+// FIX #2: Status enum map — getEvidenceStatus() returns uint8
+const STATUS_MAP = {
+  0: {label:'Registered',      color:'var(--cyn)', cls:'sp', icon:'📋'},
+  1: {label:'Collected',       color:'var(--amb)', cls:'st', icon:'📦'},
+  2: {label:'In Transit',      color:'var(--eth2)',cls:'st', icon:'🚚'},
+  3: {label:'At Forensic Lab', color:'var(--pur)', cls:'st', icon:'🔬'},
+  4: {label:'Secured',         color:'var(--grn)', cls:'sd', icon:'🔒'},
+};
+
+// FIX #5: Auto-determine next status from current enum
+function getNextStatusEnum(currentEnum) {
+  const map = {0:1, 1:2, 2:3, 3:4};
+  return map[currentEnum] ?? null;
+}
+function statusEnumToReadable(e) {
+  return STATUS_MAP[e] ? STATUS_MAP[e].label : 'Unknown';
+}
+
+const prods = [
+  {id:1,name:'Seized Smartphone',brand:'Mobile Device',cat:'Digital',price:78000,rating:4.8,emoji:'📱',desc:'Apple iPhone recovered from suspect. IMEI logged, forensic image hashed. Every custody transfer recorded on-chain with a tamper-proof hash.'},
+  {id:2,name:'Suspect Laptop',brand:'Computing Device',cat:'Digital',price:95000,rating:4.9,emoji:'💻',desc:'Encrypted laptop seized under Sec 165 CrPC. SHA-256 of the forensic image anchored to the blockchain at each handoff.'},
+  {id:3,name:'Hard Disk Drive (1TB)',brand:'Storage Media',cat:'Digital',price:6500,rating:4.7,emoji:'💾',desc:'HDD imaged at FSL. Hash of the forensic image recorded on Ethereum for independent integrity verification.'},
+  {id:4,name:'Recovered Firearm',brand:'Weapon',cat:'Physical',price:45000,rating:4.6,emoji:'🔫',desc:'Country-made pistol seized as case property. Sealed, labelled, and tracked from scene to ballistics lab.'},
+  {id:5,name:'Bloodstained Garment',brand:'Apparel Exhibit',cat:'Physical',price:1200,rating:4.5,emoji:'🧥',desc:'Clothing exhibit collected at the scene in tamper-evident packaging. Custody chain logged on-chain.'},
+  {id:6,name:'Forged Documents',brand:'Paper Exhibit',cat:'Documents',price:2500,rating:4.9,emoji:'📄',desc:'Questioned-documents bundle. Scanned, hashed, and routed to the document examination cell with full audit trail.'},
+  {id:7,name:'Case Diary / FIR Copy',brand:'Official Record',cat:'Documents',price:500,rating:4.8,emoji:'📚',desc:'Certified case records. Immutable on-chain audit trail of who accessed the record and when.'},
+  {id:8,name:'DNA Swab Kit',brand:'Biological Sample',cat:'Biological',price:3500,rating:4.7,emoji:'🧬',desc:'Buccal/blood swab collected for DNA profiling. Cold-chain custody logged at every transfer.'},
+  {id:9,name:'CCTV DVR Unit',brand:'Surveillance',cat:'Digital',price:22000,rating:4.8,emoji:'📹',desc:'DVR seized from the scene. Footage extracted under custody; the hash chain proves no tampering.'},
+  {id:10,name:'SIM & Memory Card',brand:'Storage Media',cat:'Digital',price:1200,rating:4.9,emoji:'🔌',desc:'SIM and microSD recovered, sealed and labelled. Each transfer signed by the custodian wallet.'},
+  {id:11,name:'Seized Narcotics Packet',brand:'Controlled Substance',cat:'Physical',price:150000,rating:4.7,emoji:'📦',desc:'Suspected NDPS exhibit. Weighed, sealed, and logged. Every transfer signed by the custodian wallet.'},
+  {id:12,name:'Fingerprint Lift Card',brand:'Latent Print',cat:'Biological',price:800,rating:4.6,emoji:'🖐',desc:'Latent prints lifted at the scene. Chain of custody recorded from lift through AFIS comparison.'},
+];
+
+let cart=[], orders=[], curFilt='All', pdetId=null, pdetQty=1;
+let wallet=false, wAddr='', wBal=0, wNonce=0;
+let blocks=47, txs=183, shipCount=12;
+let pendingCb=null, curTrackId=null;
+let adminLog=[];
+
+// ─── PAGES ────────────────────────────────────────────────────────
+function pg(name){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nt').forEach(t=>t.classList.remove('on'));
+  document.getElementById('pg-'+name).classList.add('on');
+  const nt=document.getElementById('nt-'+name);
+  if(nt) nt.classList.add('on');
+  if(name==='shop') renderProds();
+  if(name==='cart') renderCart();
+  if(name==='orders') renderOrders();
+  if(name==='checkout') renderCO();
+  window.scrollTo(0,0);
+}
+
+// ─── PRODUCTS ─────────────────────────────────────────────────────
+function renderProds(){
+  const q=(document.getElementById('psrch').value||'').toLowerCase();
+  const g=document.getElementById('pgrid');
+  const fp=prods.filter(p=>(curFilt==='All'||p.cat===curFilt)&&(p.name.toLowerCase().includes(q)||p.brand.toLowerCase().includes(q)));
+  g.innerHTML=fp.map(p=>`
+    <div class="pc" onclick="openPD(${p.id})">
+      <div class="pimg">${p.emoji}<span class="cb2">⛓ ON-CHAIN</span></div>
+      <div class="pi">
+        <div class="pn">${p.name}</div>
+        <div class="pb">${p.brand} · <span class="prat">★ ${p.rating}</span></div>
+        <div class="pbot"><div class="pp">₹${p.price.toLocaleString('en-IN')}</div><button class="ab" onclick="event.stopPropagation();addCart(${p.id})">Add +</button></div>
+      </div>
+    </div>`).join('');
+  if(!fp.length) g.innerHTML='<p style="color:var(--txt2);grid-column:1/-1;text-align:center;padding:3rem">No products found.</p>';
+}
+function setF(f,el){curFilt=f;document.querySelectorAll('.ft').forEach(t=>t.classList.remove('on'));el.classList.add('on');renderProds();}
+
+function openPD(id){
+  pdetId=id;pdetQty=1;
+  const p=prods.find(x=>x.id===id);
+  document.getElementById('pd-content').innerHTML=`
+    <div class="pd-img">${p.emoji}</div>
+    <div class="pd-info">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:3px">${p.cat} · ${p.brand}</div>
+      <h1>${p.name}</h1>
+      <div class="prat" style="font-size:13px">★★★★★ ${p.rating}/5.0</div>
+      <div class="pd-price">₹${p.price.toLocaleString('en-IN')}</div>
+      <p class="pd-desc">${p.desc}</p>
+      <div class="sc-b">
+        <h4>⛓ Smart Contract — On-Chain Record</h4>
+        <div class="scr"><span class="sck">Evidence Hash (keccak256)</span><span class="scv">${fkH()}</span></div>
+        <div class="scr"><span class="sck">Contract (Ganache)</span><span class="scv">${CONTRACT}</span></div>
+        <div class="scr"><span class="sck">Deployed via</span><span class="scv">Remix IDE → Injected MetaMask</span></div>
+        <div class="scr"><span class="sck">Block #</span><span class="scv">${blocks-2+Math.floor(Math.random()*3)}</span></div>
+        <div class="scr"><span class="sck">Custody Points</span><span class="scv">5 (Scene→PS→FSL→Vault→Court)</span></div>
+        <div class="scr"><span class="sck">Admin Override</span><span class="scv" style="color:var(--pur)">Available if receiving officer unavailable</span></div>
+      </div>
+      <div class="da">
+        <div class="qc">
+          <button class="qb" onclick="cQ(-1)">−</button>
+          <span class="qn" id="qd">1</span>
+          <button class="qb" onclick="cQ(1)">+</button>
+        </div>
+        <button class="acb" onclick="addCart(${p.id},true)">Add to Intake 🧾</button>
+      </div>
+    </div>`;
+  pg('pdetail');
+}
+function cQ(d){pdetQty=Math.max(1,pdetQty+d);document.getElementById('qd').textContent=pdetQty;}
+
+// ─── CART ──────────────────────────────────────────────────────────
+function addCart(id,fromDet){
+  const p=prods.find(x=>x.id===id);
+  const qty=fromDet?pdetQty:1;
+  const ex=cart.find(x=>x.id===id);
+  if(ex) ex.qty+=qty; else cart.push({...p,qty});
+  updBadge();toast(`${p.name} added to intake batch!`,'succ');
+}
+function updBadge(){document.getElementById('cbadge').textContent=cart.reduce((a,c)=>a+c.qty,0);}
+
+function renderCart(){
+  const el=document.getElementById('cart-content');
+  if(!cart.length){el.innerHTML=`<div class="empty"><div class="ei">🧾</div><p>Intake batch is empty.</p><button class="hb p" onclick="pg('shop')">Browse Evidence Types</button></div>`;return;}
+  const sub=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  const tax=Math.round(sub*.18);
+  el.innerHTML=`
+    <div class="cg2">
+      <div style="display:flex;flex-direction:column;gap:9px">
+        ${cart.map(i=>`
+          <div class="citm">
+            <div class="ci-img">${i.emoji}</div>
+            <div class="ci-i">
+              <div class="cin">${i.name}</div>
+              <div class="cib">${i.brand}</div>
+              <div class="cctl">
+                <div class="qc"><button class="qb" onclick="updQ(${i.id},-1)">−</button><span class="qn">${i.qty}</span><button class="qb" onclick="updQ(${i.id},1)">+</button></div>
+                <button class="rmb" onclick="rmCart(${i.id})">Remove</button>
+              </div>
+            </div>
+            <div class="ci-p">₹${(i.price*i.qty).toLocaleString('en-IN')}</div>
+          </div>`).join('')}
+      </div>
+      <div class="csm">
+        <h3>Intake Summary</h3>
+        <div class="sr"><span>Declared Value (${cart.reduce((a,c)=>a+c.qty,0)} exhibits)</span><span>₹${sub.toLocaleString('en-IN')}</span></div>
+        <div class="sr"><span>Sealing</span><span style="color:var(--grn)">Sealed ✓</span></div>
+        <div class="sr"><span>Surety (18%)</span><span>₹${tax.toLocaleString('en-IN')}</span></div>
+        <div class="sr tt"><span>Total Valuation</span><span>₹${(sub+tax).toLocaleString('en-IN')}</span></div>
+        <div class="sn">🔐 5 Ethereum transactions (one per custody point) · Total gas ≈ 0.013 ETH</div>
+        <button class="cob" onclick="pg('checkout')"><span style="font-size:15px">🦊</span> Proceed to Register</button>
+      </div>
+    </div>`;
+}
+function updQ(id,d){const i=cart.find(x=>x.id===id);i.qty=Math.max(1,i.qty+d);updBadge();renderCart();}
+function rmCart(id){cart=cart.filter(x=>x.id!==id);updBadge();renderCart();}
+
+// ─── CHECKOUT ─────────────────────────────────────────────────────
+function renderCO(){
+  const sub=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  const tax=Math.round(sub*.18);
+  document.getElementById('co-s').textContent='₹'+sub.toLocaleString('en-IN');
+  document.getElementById('co-t').textContent='₹'+tax.toLocaleString('en-IN');
+  document.getElementById('co-tot').textContent='₹'+(sub+tax).toLocaleString('en-IN');
+  document.getElementById('co-items').innerHTML=cart.map(c=>`
+    <div class="coi"><span class="coi-i">${c.emoji}</span><span class="coi-n">${c.name} ×${c.qty}</span><span class="coi-p">₹${(c.price*c.qty).toLocaleString('en-IN')}</span></div>`).join('');
+  updCoWallet();
+}
+function updCoWallet(){
+  const nc=document.getElementById('co-wnc'),cc=document.getElementById('co-wc');
+  if(wallet){nc.style.display='none';cc.style.display='block';document.getElementById('co-waddr').textContent=wAddr;document.getElementById('co-wbal').textContent=wBal.toFixed(4)+' ETH';}
+  else{nc.style.display='block';cc.style.display='none';}
+}
+
+function placeOrder(){
+  if(!cart.length){toast('Add exhibits to the intake batch first!','err');return;}
+  if(!wallet){toast('Connect officer MetaMask first!','err');openModal('wm');return;}
+  const sub=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  const ethV=(sub/4000000).toFixed(6);
+  pendingCb=finalizeOrder;
+  setTxModal('registerEvidence()', CONTRACT.substring(0,22)+'…', wAddr.substring(0,22)+'…', CONTRACT.substring(0,22)+'…', ethV+' ETH (≈₹'+sub.toLocaleString('en-IN')+')', '85,412', '0.00171 ETH');
+  openModal('txm');
+}
+
+function finalizeOrder(){
+  const oid='EVD-2025-'+Math.floor(Math.random()*90000000+10000000);
+  const txH=fkH(),blkN=++blocks,dH=fkH();
+  // Status starts at 0 (Registered) — FIX #2
+  orders.unshift({id:oid,items:[...cart],total:cart.reduce((a,c)=>a+c.price*c.qty,0),date:new Date().toLocaleDateString('en-IN'),statusEnum:0,txH,blkN,dH,checkpoints:[],cpIdx:0,adminOverride:false});
+  cart=[];updBadge();txs+=2;shipCount++;
+  document.getElementById('s-txh').textContent='Tx: '+txH.substring(0,32)+'…';
+  document.getElementById('s-oid').textContent=oid;
+  document.getElementById('s-bl').textContent='#'+blkN;
+  document.getElementById('s-kh').textContent=dH.substring(0,22)+'…';
+  document.getElementById('s-status').textContent='Registered (enum: 0)';
+  updNB();
+  toast('Evidence registered on Ganache block #'+blkN+'!','succ');
+  pg('success');
+}
+function copyTx(){navigator.clipboard.writeText(document.getElementById('s-txh').textContent).catch(()=>{});toast('Tx hash copied!');}
+
+// ─── FIX #2: getShipmentStatus() → readable text ─────────────────
+function getShipmentStatus(ord) {
+  // Simulates contract.getShipmentStatus(orderHash) call
+  if (!ord) return {statusEnum:0, statusText:'Created', isDelivered:false};
+  return {
+    statusEnum: ord.statusEnum||0,
+    statusText: statusEnumToReadable(ord.statusEnum||0),
+    isDelivered: ord.statusEnum===4||ord.adminOverride||false,
+  };
+}
+
+// ─── FIX #4: Real-time blockchain status display ─────────────────
+function updateBcStatusBar(ord) {
+  const bar=document.getElementById('bc-status-bar');
+  if(!ord){bar.style.display='none';return;}
+  bar.style.display='flex';
+  const s=getShipmentStatus(ord);
+  const sm=STATUS_MAP[s.statusEnum];
+  document.getElementById('bc-status-val').textContent=`${sm.icon} ${s.statusText}`;
+  document.getElementById('bc-status-val').style.color=sm.color;
+  document.getElementById('bc-status-enum').textContent=`(enum: ${s.statusEnum} / uint8)`;
+}
+
+// FIX #7: Simulate tx.wait() — show mining state before UI refresh
+function simulateTxWait(msg, cb, delay=1400){
+  document.getElementById('tx-pending-state').style.display='none';
+  document.getElementById('tx-wait-state').style.display='block';
+  document.getElementById('tx-wait-msg').textContent=msg||'Waiting for tx.wait()…';
+  setTimeout(()=>{
+    closeModal('txm');
+    document.getElementById('tx-pending-state').style.display='block';
+    document.getElementById('tx-wait-state').style.display='none';
+    if(cb) cb();
+  }, delay);
+}
+
+function refreshBlockchainStatus(){
+  const val=document.getElementById('tinput').value.trim();
+  const ord=orders.find(o=>o.id===val);
+  const ref=document.getElementById('bc-refreshing');
+  ref.style.display='inline';
+  setTimeout(()=>{
+    ref.style.display='none';
+    updateBcStatusBar(ord);
+    // FIX #4: also update the next-status preview
+    updateNextStatusPreview(ord);
+    toast('Blockchain status refreshed ✓','succ');
+  }, 900);
+}
+
+// ─── FIX #5: Smart QR scan — auto next status ─────────────────────
+function updateNextStatusPreview(ord) {
+  const pill=document.getElementById('next-status-preview');
+  if(!ord){pill.style.display='none';return;}
+  const nextEnum=getNextStatusEnum(ord.statusEnum||0);
+  if(nextEnum===null){
+    pill.style.display='inline-flex';
+    pill.textContent='✅ All checkpoints complete — Delivered';
+    pill.style.color='var(--grn)';
+    return;
+  }
+  pill.style.display='inline-flex';
+  pill.textContent=`⚡ Next: ${statusEnumToReadable(nextEnum)} (enum: ${nextEnum})`;
+}
+
+function openQRScan(){
+  const tIn=document.getElementById('tinput').value.trim();
+  const ord=orders.find(o=>o.id===tIn||tIn==='');
+  if(ord){
+    curTrackId=ord.id;
+    const cpIdx=ord.cpIdx||0;
+    const nextEnum=getNextStatusEnum(ord.statusEnum||0);
+    // FIX #5: Auto-determine next status
+    if(nextEnum===null){
+      toast('All custody points complete!','succ');return;
+    }
+    const nextWH=WAREHOUSES[Math.min(cpIdx,WAREHOUSES.length-1)];
+    document.getElementById('qr-next-status-display').innerHTML=
+      `⚡ Auto-detected next status: <strong>${statusEnumToReadable(nextEnum)}</strong> (enum: ${nextEnum})<br/>
+       Current: <strong>${statusEnumToReadable(ord.statusEnum||0)}</strong> → Will call <code style="font-family:var(--mono);font-size:10px">${nextWH.fn}</code>`;
+    document.getElementById('qr-info-txt').innerHTML=
+      `<strong style="color:var(--grn)">${nextWH.ico} ${nextWH.name.replace('\n',' ')}</strong><br/>
+       Custody point ${cpIdx+1} of 5 · Gas ≈ <strong>${nextWH.gas}</strong> units`;
+  } else {
+    document.getElementById('qr-next-status-display').textContent='Enter an Evidence ID first to auto-detect next status.';
+    document.getElementById('qr-info-txt').textContent='Scanning evidence label at custody point…';
+  }
+  openModal('qrm');
+}
+
+function doQRScan(){
+  closeModal('qrm');
+  const tIn=document.getElementById('tinput').value.trim();
+  const ord=orders.find(o=>o.id===tIn||tIn==='');
+  if(!ord){toast('Enter a valid Evidence ID first!','err');return;}
+  const cpIdx=ord.cpIdx||0;
+  if(cpIdx>=WAREHOUSES.length){toast('All custody points complete!','succ');return;}
+  const nextEnum=getNextStatusEnum(ord.statusEnum||0);
+  if(nextEnum===null){toast('Evidence already secured!','err');return;}
+  const wh=WAREHOUSES[cpIdx];
+  const txH=fkH(),blkN=++blocks;txs++;
+
+  pendingCb=()=>{
+    // FIX #7: tx.wait() simulation
+    simulateTxWait('Waiting for tx.wait()…', ()=>{
+      ord.checkpoints=ord.checkpoints||[];
+      ord.checkpoints.push({
+        wh:wh.name.replace('\n',' '),ico:wh.ico,fn:wh.fn,
+        gas:wh.gas,tx:txH,blk:blkN,
+        t:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
+        statusEnum:nextEnum,adminOverride:false,
+      });
+      ord.cpIdx=(cpIdx+1);
+      // FIX #2: Update statusEnum after tx.wait()
+      ord.statusEnum=nextEnum;
+      if(nextEnum===4) ord.adminOverride=false;
+      updNB();
+      // FIX #4: Refresh UI after tx.wait()
+      updateBcStatusBar(ord);
+      updateNextStatusPreview(ord);
+      addAdminLog(`Custody Scan: ${wh.name.replace('\n',' ')} → Status: ${statusEnumToReadable(nextEnum)} · Block #${blkN}`, 'ok');
+      toast(`✓ Block #${blkN} mined! Status → ${statusEnumToReadable(nextEnum)}`,'succ');
+      doTrack();
+    });
+  };
+
+  setTxModal(wh.fn, CONTRACT.substring(0,22)+'…', (wAddr||GANACHE_ACCTS[2]).substring(0,22)+'…', CONTRACT.substring(0,22)+'…', '0 ETH (state change only)', wh.gas, (parseInt(wh.gas.replace(',',''))*20/1e9).toFixed(5)+' ETH');
+  openModal('txm');
+}
+
+// ─── TRACKING — FIX #4: Real-time blockchain display ─────────────
+function doTrack(){
+  const val=document.getElementById('tinput').value.trim();
+  const r=document.getElementById('track-result');
+  if(!val){r.innerHTML='<p style="color:var(--red)">Please enter an order ID.</p>';return;}
+  const ord=orders.find(o=>o.id===val);
+
+  // FIX #2 + #4: Get blockchain status and display it
+  const bcStatus=ord?getShipmentStatus(ord):{statusEnum:0,statusText:'Created',isDelivered:false};
+  const sm=STATUS_MAP[bcStatus.statusEnum];
+  updateBcStatusBar(ord);
+  updateNextStatusPreview(ord);
+
+  const blkBase=ord?ord.blkN:(blocks-4);
+  const txArr=[fkH(),fkH(),fkH(),fkH(),fkH()];
+  const cps=ord&&ord.checkpoints?ord.checkpoints:[];
+  const cpIdx=ord?ord.cpIdx||0:0;
+  const whs=WAREHOUSES;
+
+  r.innerHTML=`
+    <div class="scard">
+      <div class="sch">
+        <div>
+          <div style="font-size:10px;color:var(--txt2);margin-bottom:2px">Tracking ID / Order</div>
+          <div class="sid">${val}</div>
+          ${ord?`<div style="font-family:var(--mono);font-size:9px;color:var(--txt3);margin-top:2px">Tx: ${ord.txH.substring(0,20)}…</div>`:''}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+          <span class="sbg ${sm.cls}">${sm.icon} ${sm.label}</span>
+          <span style="font-size:9px;color:var(--txt3);font-family:var(--mono)">getShipmentStatus() → enum: ${bcStatus.statusEnum}</span>
+        </div>
+      </div>
+      <div class="sb2">
+        <!-- FROM/TO -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.3rem;background:var(--bg3);border-radius:var(--r3);padding:1rem">
+          <div><div style="font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Seizing Officer (From)</div>
+            <div style="font-size:12px;font-weight:700">🔍 Crime Scene · Satellite PS</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--txt3);margin-top:2px">${GANACHE_ACCTS[1].substring(0,20)}…</div></div>
+          <div><div style="font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Court Custody (To)</div>
+            <div style="font-size:12px;font-weight:700">🔮 BFV Encrypted Case Meta</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--txt3);margin-top:2px">ciphertext[${fkH().substring(2,18)}…]</div></div>
+        </div>
+
+        <!-- CUSTODY ROUTE — FIX #4: Real-time visual -->
+        <div style="font-size:10px;font-weight:700;color:var(--eth2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.7rem">🧾 Custody Route — Real-Time Blockchain Status</div>
+        <div class="route-viz">
+          ${whs.map((w,i)=>{
+            const done=i<cpIdx;
+            const curr=i===cpIdx&&i<whs.length;
+            const cls=done?'done':curr?'curr':'pend';
+            const cp=cps[i]||null;
+            return `<div class="wh">
+              <div class="wh-box ${cls}">
+                <div class="wh-ico">${w.ico}</div>
+                <div class="wh-name">${w.name.split('\n')[0]}</div>
+                <div class="wh-time">${w.name.split('\n')[1]||''}</div>
+                <div class="wh-scan">${done?'✓ Scanned':curr?'🔄 Current':'⏳ Pending'}</div>
+                ${cp?`<div style="font-family:var(--mono);font-size:8px;color:var(--grn);margin-top:2px">#${cp.blk}</div>`:''}
+                ${done&&cp?`<div style="font-size:8px;color:var(--eth2);margin-top:1px">${statusEnumToReadable(cp.statusEnum||i+1)}</div>`:''}
+              </div>
+            </div>${i<whs.length-1?`<div class="rt-line ${done?'done':curr?'curr':''}"></div>`:''}`
+          }).join('')}
+        </div>
+
+        <!-- TIMELINE — FIX #4: Dynamic transfers from getCustodyTransfer() -->
+        <div style="font-size:10px;font-weight:700;color:var(--eth2);text-transform:uppercase;letter-spacing:.5px;margin:1.2rem 0 .7rem">⛓ Blockchain Event Timeline — getCustodyTransfer() history</div>
+        <div class="tline2">
+          <div class="ti2">
+            <div class="td dd"></div>
+            <div class="tt2">${fmtD(-4)} · Block #${blkBase} · Tx: ${txArr[0].substring(0,14)}…</div>
+            <div class="tl2">Evidence Registered — registerEvidence()</div>
+            <div class="ts2">Seizing officer MetaMask signed · Gas: 85,412 · Status enum: 0 (Registered)</div>
+          </div>
+          ${[0,1,2,3,4].map(i=>{
+            const cp=cps[i];
+            const wh=whs[i];
+            const nextSEnum=i+1;
+            if(cp){
+              const isOverride=cp.adminOverride;
+              return `<div class="ti2">
+                <div class="td dd"></div>
+                <div class="tt2">${cp.t} · Block #${cp.blk} · Tx: ${cp.tx.substring(0,14)}…</div>
+                <div class="tl2">${isOverride?'⚙ Admin Override':'Custody Scan'} — ${cp.fn} ${isOverride?'<span style="color:var(--pur);font-size:10px">[ADMIN OVERRIDE]</span>':''}</div>
+                <div class="ts2">${isOverride?'Owner wallet':'Custodian wallet'} signed · Gas: ${cp.gas} · Status → <strong>${statusEnumToReadable(nextSEnum)}</strong> (enum: ${nextSEnum})</div>
+              </div>`;
+            } else {
+              const isPending=i===cpIdx;
+              return `<div class="ti2">
+                <div class="td ${isPending?'dc':'dp'}"></div>
+                <div class="tt2">${isPending?'🔄 Current custody point':'Expected '+fmtD(i-cpIdx+1)}</div>
+                <div class="tl2">${wh.ico} ${wh.fn}</div>
+                <div class="ts2">${isPending?'Awaiting label scan…':'Pending · Will set status → '+statusEnumToReadable(nextSEnum)+' (enum: '+nextSEnum+')'}</div>
+              </div>`;
+            }
+          }).join('')}
+        </div>
+
+        <!-- FIX #8: Admin Override fallback panel -->
+        ${(ord&&ord.statusEnum===3&&cpIdx>=4)?`
+        <div class="admin-panel">
+          <h4>⚙ Admin Override Available</h4>
+          <p>Evidence is At Forensic Lab but the receiving officer has not confirmed receipt. If the officer is unavailable after the grace period, the manager can call <code style="font-family:var(--mono);font-size:10px">adminOverrideCustody(evidenceHash, reason)</code> to mark it Secured without the officer's MetaMask signature.</p>
+          <button class="admin-btn" onclick="quickAdminOverride('${val}')">⚙ Admin Override — Mark as Secured</button>
+          <div class="admin-warning">onlyOwner · This will set isSecured=true and emit CustodySecured(adminOverride=true)</div>
+        </div>`:''}
+
+        <!-- BLOCK VIZ -->
+        <div class="bc-panel">
+          <h4>⛓ Ganache Blockchain — Block-by-Block (Each Custody Scan = New Block)</h4>
+          <div class="bviz">
+            ${[0,1,2,3,4].map((i)=>{
+              const cp=cps[i];
+              const fns=['registerEvidence()','recordCustody(Collected)','recordCustody(InTransit)','recordCustody(AtForensicLab)','confirmReceipt()'];
+              const gases=['85,412','62,000','62,000','62,000','55,000'];
+              const live=(cp||i===0);
+              return `<div class="blk ${live?'live':''}">
+                <div class="blk-n">Block #${blkBase+i}</div>
+                <div class="blk-h">Hash: ${(cp?cp.tx:txArr[i]).substring(0,14)}…</div>
+                <div class="blk-ph">Prev: ${i>0?(cp?fkH():txArr[i-1]).substring(0,14):'Genesis'}…</div>
+                <div class="blk-fn">${fns[i]}</div>
+                <div class="blk-gas">⛽ ${gases[i]} gas</div>
+                <div class="blk-tx" style="${live?'color:var(--grn)':'color:var(--txt3)'}">Tx: ${(cp?cp.tx:txArr[i]).substring(0,12)}… ${live?'✓ Mined':'⏳'}</div>
+              </div>${i<4?'<div class="ba">→</div>':''}`;
+            }).join('')}
+          </div>
+          <div class="cd2">
+            <div class="cdi"><div class="cdl">Status (enum)</div><div class="cdv">${bcStatus.statusEnum} — ${sm.label}</div></div>
+            <div class="cdi"><div class="cdl">Hash Function</div><div class="cdv">keccak256</div></div>
+            <div class="cdi"><div class="cdl">Network</div><div class="cdv">Ganache (1337)</div></div>
+            <div class="cdi"><div class="cdl">Contract</div><div class="cdv">${CONTRACT.substring(0,14)}…</div></div>
+            <div class="cdi"><div class="cdl">Wallet</div><div class="cdv">${wallet?'MetaMask ✓':'Not connected'}</div></div>
+            <div class="cdi"><div class="cdl">Admin Override</div><div class="cdv" style="color:${ord&&ord.adminOverride?'var(--pur)':'var(--txt3)'}">${ord&&ord.adminOverride?'Used':'Not used'}</div></div>
+          </div>
+        </div>
+
+        <!-- GAS TABLE -->
+        <div class="gas-meter">
+          <h4>⛽ Gas Usage — This Exhibit</h4>
+          <table class="gas-table">
+            <tr><th>Transaction</th><th>Status</th><th>Gas Used</th><th>ETH Cost</th></tr>
+            <tr><td>registerEvidence()</td><td style="color:var(--grn)">✓ Mined</td><td>85,412</td><td>0.00171</td></tr>
+            ${[0,1,2,3].map((i)=>{
+              const cp=cps[i];const wh=whs[i];
+              return `<tr><td>${wh.fn}</td><td style="${cp?'color:var(--grn)':'color:var(--txt3)'}">${cp?'✓ Mined':'⏳ Pending'}</td><td>${cp?wh.gas:'—'}</td><td>${cp?(parseInt(wh.gas.replace(',',''))*20/1e9).toFixed(5):'—'}</td></tr>`;
+            }).join('')}
+            <tr><td>confirmReceipt() / adminOverrideCustody()</td><td style="${cps[4]?'color:var(--grn)':'color:var(--txt3)'}">${cps[4]?'✓ Mined':'⏳ Pending'}</td><td>${cps[4]?'55,000':'—'}</td><td>${cps[4]?'0.00110':'—'}</td></tr>
+            <tr style="font-weight:700"><td>Total</td><td></td><td style="color:var(--amb)">${(85412+cps.reduce((a,c)=>a+parseInt(c.gas.replace(',','')),0)).toLocaleString()}</td><td style="color:var(--amb)">${(0.00171+cps.length*0.00112).toFixed(5)} ETH</td></tr>
+          </table>
+        </div>
+        ${cpIdx<5?`<div style="margin-top:1.2rem;background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.2);border-radius:var(--r3);padding:.9rem;font-size:12px;color:#6ee7b7;text-align:center">
+          📷 <strong>${5-cpIdx} custody scan(s) remaining</strong> — Click "Simulate Label Scan" above to mine the next block.
+        </div>`:''}
+      </div>
+    </div>`;
+}
+
+// ─── FIX #8: Quick admin override from tracking page ─────────────
+function quickAdminOverride(oid){
+  document.getElementById('adm-override-id').value=oid;
+  pg('admin');
+  toast('Admin Panel opened — confirm override below','');
+}
+
+// ─── ORDERS ──────────────────────────────────────────────────────
+function renderOrders(){
+  const el=document.getElementById('orders-list');
+  if(!orders.length){el.innerHTML=`<div class="empty"><div class="ei">📋</div><p>No evidence records yet.</p><button class="hb p" onclick="pg('shop')">Register Evidence</button></div>`;return;}
+  el.innerHTML=orders.map(o=>{
+    const sm=STATUS_MAP[o.statusEnum||0];
+    return `
+    <div class="oc">
+      <div class="oh">
+        <div><div class="oid2">${o.id}</div><div class="odt">📅 ${o.date} · Tx: ${o.txH?o.txH.substring(0,18)+'…':'—'} · Block #${o.blkN}</div></div>
+        <span class="sbg ${sm.cls}">${sm.icon} ${sm.label}</span>
+        <div class="otot">₹${o.total.toLocaleString('en-IN')}</div>
+      </div>
+      <div class="oi">
+        ${o.items.slice(0,4).map(i=>`<div class="ocp"><span>${i.emoji}</span>${i.name}</div>`).join('')}
+        ${o.items.length>4?`<span style="font-size:10px;color:var(--txt3)">+${o.items.length-4} more</span>`:''}
+      </div>
+      <div style="padding:5px 1.2rem;background:rgba(98,126,234,.05);font-size:10px;color:var(--txt2);display:flex;gap:1rem;flex-wrap:wrap">
+        <span>⛓ Status: <strong style="color:${sm.color}">${sm.label} (enum: ${o.statusEnum||0})</strong></span>
+        <span>⛓ Custody Transfers: <strong style="color:var(--grn)">${o.cpIdx||0}/5</strong></span>
+        <span>⛽ Gas Used: <strong style="color:var(--amb)">${(85412+(o.cpIdx||0)*55000).toLocaleString()}</strong></span>
+        ${o.adminOverride?'<span style="color:var(--pur)">⚙ Admin Override Used</span>':''}
+      </div>
+      <div class="of">
+        <button class="oab" onclick="trackOrd('${o.id}')">Track & Scan Label</button>
+        ${o.statusEnum<4?`<button class="oab" style="color:var(--pur);border-color:rgba(168,85,247,0.3)" onclick="pg('admin')">⚙ Admin Override</button>`:''}
+        <button class="oab p">View on Ganache</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function trackOrd(id){document.getElementById('tinput').value=id;pg('track');doTrack();}
+
+// ─── WALLET ───────────────────────────────────────────────────────
+function connectWallet(){
+  wallet=true;
+  wAddr=GANACHE_ACCTS[Math.floor(Math.random()*GANACHE_ACCTS.length)];
+  wBal=parseFloat((Math.random()*50+45).toFixed(4));
+  wNonce=Math.floor(Math.random()*20+5);
+  document.getElementById('w-addr').textContent=wAddr.substring(0,22)+'…';
+  document.getElementById('w-bal').textContent=wBal.toFixed(4)+' ETH';
+  document.getElementById('w-contract').textContent=CONTRACT;
+  document.getElementById('w-shipc').textContent=shipCount;
+  document.getElementById('w-txc').textContent=txs;
+  document.getElementById('w-nonce').textContent=wNonce;
+  document.getElementById('w-disc').style.display='none';
+  document.getElementById('w-conn').style.display='block';
+  document.getElementById('wdot').classList.add('on');
+  document.getElementById('mm-lbl').textContent=wAddr.substring(0,10)+'…';
+  document.getElementById('mm-btn').classList.add('on');
+  document.getElementById('sh-buyer').textContent=wAddr;
+  toast('MetaMask connected to Ganache!','succ');
+  updCoWallet();
+  closeModal('wm');
+}
+function disconnectWallet(){
+  wallet=false;wAddr='';wBal=0;
+  document.getElementById('w-disc').style.display='block';
+  document.getElementById('w-conn').style.display='none';
+  document.getElementById('wdot').classList.remove('on');
+  document.getElementById('mm-lbl').textContent='Connect MetaMask';
+  document.getElementById('mm-btn').classList.remove('on');
+  closeModal('wm');toast('Wallet disconnected.');updCoWallet();
+}
+
+// ─── TX MODAL ────────────────────────────────────────────────────
+function setTxModal(fn,ct,fr,to,vl,gl,mf){
+  document.getElementById('tx-fn').textContent=fn;
+  document.getElementById('tx-ct').textContent=ct;
+  document.getElementById('tx-fr').textContent=fr;
+  document.getElementById('tx-to').textContent=to;
+  document.getElementById('tx-vl').textContent=vl;
+  document.getElementById('tx-gl').textContent=gl;
+  document.getElementById('tx-mf').textContent=mf;
+}
+function confirmTx(){
+  closeModal('txm');
+  wBal-=0.002;wNonce++;txs++;blocks++;
+  if(pendingCb){pendingCb();pendingCb=null;}
+  updNB();
+}
+function rejectTx(){closeModal('txm');pendingCb=null;toast('Transaction rejected.','err');}
+
+// ─── MODALS ───────────────────────────────────────────────────────
+function openModal(id){document.getElementById(id).classList.add('on');}
+function closeModal(id){document.getElementById(id).classList.remove('on');}
+document.querySelectorAll('.mo').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');});});
+
+// ─── ADMIN PANEL (FIX #1, #8) ────────────────────────────────────
+function addAdminLog(msg,type=''){
+  const el=document.getElementById('admin-log-entries');
+  const now=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const div=document.createElement('div');
+  div.className='log-entry';
+  div.innerHTML=`<span class="log-time">[${now}]</span><span class="log-msg ${type}">${msg}</span>`;
+  el.insertBefore(div,el.firstChild);
+}
+
+function showOverrideConfirm(){
+  const oid=document.getElementById('adm-override-id').value.trim();
+  if(!oid){toast('Enter an Evidence ID','err');return;}
+  document.getElementById('override-confirm').classList.add('show');
+}
+
+// FIX #1: Admin override custody — owner bypasses receiving officer
+function execAdminOverride(){
+  const oid=document.getElementById('adm-override-id').value.trim();
+  const reason=document.getElementById('adm-override-reason').value.trim()||'Admin override — receiving officer unavailable';
+  if(!oid){toast('Enter an Evidence ID','err');return;}
+  const ord=orders.find(o=>o.id===oid);
+  if(!ord){toast('Evidence not found','err');return;}
+  if(ord.statusEnum===4){toast('Already secured!','');return;}
+  document.getElementById('override-confirm').classList.remove('show');
+
+  pendingCb=()=>{
+    // FIX #7: tx.wait() simulation for admin override
+    simulateTxWait('adminOverrideCustody() — tx.wait()…', ()=>{
+      ord.statusEnum=4;
+      ord.adminOverride=true;
+      ord.checkpoints=ord.checkpoints||[];
+      ord.cpIdx=5;
+      ord.checkpoints.push({
+        wh:'Admin Override — '+reason,ico:'⚙',
+        fn:'adminOverrideCustody()',gas:'55,000',
+        tx:fkH(),blk:++blocks,
+        t:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
+        statusEnum:4,adminOverride:true,
+      });
+      txs++;updNB();
+      addAdminLog(`adminOverrideCustody(${oid.substring(0,20)}) → Secured · Reason: ${reason}`, 'warn');
+      toast('⚙ Admin override complete — Evidence marked Secured','succ');
+      // If tracking page is showing this evidence, refresh it
+      const tin=document.getElementById('tinput').value.trim();
+      if(tin===oid) doTrack();
+    });
+  };
+
+  setTxModal('adminOverrideCustody()', CONTRACT.substring(0,22)+'…', GANACHE_ACCTS[0].substring(0,22)+'…', CONTRACT.substring(0,22)+'…', '0 ETH (state change)', '55,000', '0.00110 ETH');
+  openModal('txm');
+}
+
+function execAuthorize(){
+  const addr=document.getElementById('adm-auth-addr').value.trim();
+  if(!addr||!addr.startsWith('0x')){toast('Enter a valid 0x address','err');return;}
+  pendingCb=()=>{
+    simulateTxWait('authorizeCustodian() — tx.wait()…', ()=>{
+      addAdminLog(`authorizeCustodian(${addr.substring(0,20)}…) → Success`, 'ok');
+      toast('Custodian address authorized ✓','succ');
+      document.getElementById('adm-auth-addr').value='';
+    });
+  };
+  setTxModal('authorizeCustodian()', CONTRACT.substring(0,22)+'…', GANACHE_ACCTS[0].substring(0,22)+'…', CONTRACT.substring(0,22)+'…', '0 ETH', '30,000', '0.00060 ETH');
+  openModal('txm');
+}
+
+function execForceStatus(){
+  const oid=document.getElementById('adm-force-id').value.trim();
+  const newStatus=parseInt(document.getElementById('adm-force-status').value);
+  if(!oid){toast('Enter an Evidence ID','err');return;}
+  const ord=orders.find(o=>o.id===oid);
+  if(!ord){toast('Evidence not found','err');return;}
+  pendingCb=()=>{
+    simulateTxWait('Force status update — tx.wait()…', ()=>{
+      ord.statusEnum=newStatus;
+      if(newStatus===4) ord.adminOverride=true;
+      addAdminLog(`Force status: ${oid.substring(0,20)} → ${statusEnumToReadable(newStatus)} (enum: ${newStatus})`, 'warn');
+      toast(`Status forced → ${statusEnumToReadable(newStatus)}`,'succ');
+    });
+  };
+  setTxModal('forceStatusUpdate()', CONTRACT.substring(0,22)+'…', GANACHE_ACCTS[0].substring(0,22)+'…', CONTRACT.substring(0,22)+'…', '0 ETH', '40,000', '0.00080 ETH');
+  openModal('txm');
+}
+
+// FIX #6: Simulate backend /evidence/:evidenceId API endpoint
+function simulateTrackAPI(){
+  const oid=document.getElementById('adm-api-id').value.trim();
+  const resultEl=document.getElementById('adm-api-result');
+  if(!oid){toast('Enter an Evidence ID','err');return;}
+  const ord=orders.find(o=>o.id===oid);
+  const bcStatus=ord?getShipmentStatus(ord):{statusEnum:0,statusText:'Registered',isDelivered:false};
+  const apiResponse={
+    evidenceId: oid,
+    evidenceHash: fkH(),
+    receivingOfficer: wAddr||GANACHE_ACCTS[0],
+    declaredValueINR: ord?ord.total:0,
+    date: ord?ord.date:new Date().toLocaleDateString('en-IN'),
+    blockchain:{
+      statusEnum: bcStatus.statusEnum,
+      statusText: bcStatus.statusText,
+      isSecured: bcStatus.isDelivered,
+      transfers: (ord&&ord.checkpoints||[]).map((cp,i)=>({
+        index:i,location:cp.wh,transferredBy:GANACHE_ACCTS[2],
+        timestamp:cp.t,transferHash:fkH(),adminOverride:cp.adminOverride||false,
+      })),
+      network:'Ganache (1337)',
+      contract:CONTRACT,
+      source:'GET /evidence/'+oid,
+      merged:'MongoDB + Ethereum blockchain',
+    }
+  };
+  resultEl.style.display='block';
+  resultEl.textContent='// GET /evidence/'+oid+'\n// Status: 200 OK\n\n'+JSON.stringify(apiResponse,null,2);
+  addAdminLog(`GET /evidence/${oid} → ${bcStatus.statusText} · merged MongoDB+blockchain`, 'ok');
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────
+function fkH(){const c='0123456789abcdef';let h='0x';for(let i=0;i<64;i++)h+=c[Math.floor(Math.random()*16)];return h;}
+function fmtD(off){const d=new Date();d.setDate(d.getDate()+off);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});}
+function updNB(){document.getElementById('nb-bl').textContent=blocks;document.getElementById('nb-tx').textContent=txs;document.getElementById('nb-sh').textContent=shipCount;}
+
+function toast(msg,type=''){
+  const t=document.getElementById('toast');
+  const m=document.getElementById('toast-msg');
+  m.textContent=msg;
+  t.className='toast '+(type||'');
+  t.classList.add('on');
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.classList.remove('on'),3200);
+}
+
+// init
+renderProds();
+setInterval(()=>{if(Math.random()>.7){blocks++;txs+=Math.floor(Math.random()*3)+1;updNB();}},4500);
+</script>
+</body>
+</html>
